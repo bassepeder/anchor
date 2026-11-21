@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.data
 
 import android.content.Context
 import androidx.core.content.edit

@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.ui.rules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -20,9 +20,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import app.anchor.BuildConfig
+import app.anchor.MainActivity
+import app.anchor.data.Rules
+import app.anchor.protection.Control
+import app.anchor.protection.Policies
+import app.anchor.ui.components.AnchorCard
+import app.anchor.ui.components.Confirm
+import app.anchor.ui.components.ConfirmDialog
+import app.anchor.ui.components.EntryRow
+import app.anchor.ui.components.Muted
+import app.anchor.ui.components.SectionHeader
+import app.anchor.ui.components.SwitchCard
+import app.anchor.ui.components.TabColumn
 
 @Composable
-fun RulesTab(version: Int, refresh: () -> Unit, onRunSetup: () -> Unit) {
+fun RulesScreen(version: Int, refresh: () -> Unit, onRunSetup: () -> Unit) {
     val ctx = LocalContext.current
     val canLoosen = remember(version) { Control.canLoosen(ctx) }
     val enforcing = remember(version) { Policies.isEnforcing(ctx) }

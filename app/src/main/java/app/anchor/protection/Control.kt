@@ -1,6 +1,12 @@
-package app.anchor
+package app.anchor.protection
 
 import android.content.Context
+import app.anchor.data.Categories
+import app.anchor.data.Category
+import app.anchor.data.Rules
+import app.anchor.data.Store
+import app.anchor.filter.BlockList
+import app.anchor.filter.FilterVpnService
 
 /**
  * Every user-facing change goes through here. Stricter changes apply right away. Looser ones need an

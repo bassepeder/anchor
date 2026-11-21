@@ -1,9 +1,9 @@
-package app.anchor
+package app.anchor.protection
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
 import android.provider.Settings
+import app.anchor.data.Rules
+import app.anchor.data.Store
 
 enum class UnlockState { LOCKED, PENDING, OPEN }
 
@@ -17,6 +17,9 @@ object Unlock {
     private const val K_LAST_COUNTED_AT = "unlock_last_counted_at"
     private const val K_LAST_BOOT = "unlock_last_boot"
     private const val K_OPEN_UNTIL = "unlock_open_until"
+
+    /** Wall clock. Tests replace it; on the phone, automatic time keeps it honest. */
+    internal var clock: () -> Long = System::currentTimeMillis
 
     fun state(ctx: Context): UnlockState {
         val s = Store.string(ctx, K_STATE)?.let { runCatching { UnlockState.valueOf(it) }.getOrNull() }
@@ -69,14 +72,5 @@ object Unlock {
     private fun bootCount(ctx: Context) =
         Settings.Global.getInt(ctx.contentResolver, Settings.Global.BOOT_COUNT, 0)
 
-    private fun now() = System.currentTimeMillis()
-}
-
-class BootReceiver : BroadcastReceiver() {
-    override fun onReceive(context: Context, intent: Intent) {
-        if (!Store.isActivated(context)) return
-        if (intent.action == Intent.ACTION_BOOT_COMPLETED) Unlock.onBoot(context)
-        Policies.applyAll(context)
-        FilterVpnService.start(context)
-    }
+    private fun now() = clock()
 }

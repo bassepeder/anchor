@@ -1,6 +1,7 @@
-package app.anchor
+package app.anchor.filter
 
 import android.content.Context
+import app.anchor.data.Store
 import java.io.File
 import java.io.IOException
 import java.net.HttpURLConnection

@@ -1,13 +1,13 @@
-package app.anchor
+package app.anchor.ui.home
 
 import android.content.Context
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.selection.SelectionContainer
@@ -32,6 +32,28 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import app.anchor.BuildConfig
+import app.anchor.R
+import app.anchor.data.Categories
+import app.anchor.data.Rules
+import app.anchor.data.Stats
+import app.anchor.data.Store
+import app.anchor.filter.ListUpdater
+import app.anchor.protection.Control
+import app.anchor.protection.DEVICE_OWNER_COMMAND
+import app.anchor.protection.Policies
+import app.anchor.protection.Unlock
+import app.anchor.protection.UnlockState
+import app.anchor.ui.components.AnchorCard
+import app.anchor.ui.components.Confirm
+import app.anchor.ui.components.ConfirmDialog
+import app.anchor.ui.components.Muted
+import app.anchor.ui.components.StatusLine
+import app.anchor.ui.components.TabColumn
+import app.anchor.ui.components.formatCount
+import app.anchor.ui.components.formatCountdown
+import app.anchor.ui.components.formatDuration
+import app.anchor.ui.components.formatTime
 import kotlinx.coroutines.delay
 
 private class HomeData(
@@ -69,7 +91,7 @@ private fun loadHome(ctx: Context): HomeData {
 }
 
 @Composable
-fun HomeTab(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
+fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
     val ctx = LocalContext.current
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {

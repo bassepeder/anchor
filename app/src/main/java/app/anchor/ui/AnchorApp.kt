@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.ui
 
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,6 +23,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import app.anchor.data.Store
+import app.anchor.protection.Policies
+import app.anchor.ui.apps.AppsScreen
+import app.anchor.ui.home.HomeScreen
+import app.anchor.ui.onboarding.OnboardingWizard
+import app.anchor.ui.rules.RulesScreen
+import app.anchor.ui.sites.SitesScreen
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
@@ -71,10 +78,10 @@ fun AnchorApp(onActivate: () -> Unit) {
     ) { padding ->
         Box(Modifier.fillMaxSize().padding(padding)) {
             when (tab) {
-                Tab.HOME -> HomeTab(version, refresh, onActivate)
-                Tab.SITES -> SitesTab(version, refresh)
-                Tab.APPS -> AppsTab(version, refresh)
-                Tab.RULES -> RulesTab(version, refresh, onRunSetup = {
+                Tab.HOME -> HomeScreen(version, refresh, onActivate)
+                Tab.SITES -> SitesScreen(version, refresh)
+                Tab.APPS -> AppsScreen(version, refresh)
+                Tab.RULES -> RulesScreen(version, refresh, onRunSetup = {
                     Store.setOnboarded(ctx, false)
                     onboarded = false
                 })

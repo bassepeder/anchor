@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.filter
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -7,6 +7,8 @@ import android.content.IntentFilter
 import android.net.VpnService
 import android.os.ParcelFileDescriptor
 import androidx.core.content.ContextCompat
+import app.anchor.data.Rules
+import app.anchor.protection.Policies
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException

@@ -1,6 +1,8 @@
-package app.anchor
+package app.anchor.filter
 
 import android.content.Context
+import app.anchor.data.Categories
+import app.anchor.data.Store
 
 object BlockList {
     @Volatile private var dnsDomains: Set<String> = emptySet()

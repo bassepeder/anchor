@@ -1,6 +1,7 @@
-package app.anchor
+package app.anchor.data
 
 import android.content.Context
+import app.anchor.BuildConfig
 
 object Rules {
     val RESTART_OPTIONS = listOf(1, 2, 3, 4, 5)

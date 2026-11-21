@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.ui.sites
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -14,12 +14,28 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import app.anchor.data.Categories
+import app.anchor.data.Rules
+import app.anchor.data.Store
+import app.anchor.filter.ListUpdater
+import app.anchor.protection.Control
+import app.anchor.ui.components.AnchorCard
+import app.anchor.ui.components.Confirm
+import app.anchor.ui.components.ConfirmDialog
+import app.anchor.ui.components.EntryField
+import app.anchor.ui.components.EntryRow
+import app.anchor.ui.components.Muted
+import app.anchor.ui.components.SectionHeader
+import app.anchor.ui.components.SwitchCard
+import app.anchor.ui.components.TabColumn
+import app.anchor.ui.components.formatCount
+import app.anchor.ui.components.formatDate
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-fun SitesTab(version: Int, refresh: () -> Unit) {
+fun SitesScreen(version: Int, refresh: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     val categories = remember { Categories.all(ctx) }

@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.data
 
 import android.annotation.SuppressLint
 import android.content.Context

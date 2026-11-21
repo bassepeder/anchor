@@ -1,4 +1,4 @@
-package app.anchor
+package app.anchor.ui.theme
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme

@@ -1,35 +1,24 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
-package app.anchor
+package app.anchor.ui.onboarding
 
 import android.content.ClipData
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -39,18 +28,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +44,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,136 +56,17 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
+import app.anchor.R
+import app.anchor.data.Categories
+import app.anchor.data.Presets
+import app.anchor.data.Rules
+import app.anchor.protection.DEVICE_OWNER_COMMAND
+import app.anchor.ui.components.AnchorCard
+import app.anchor.ui.components.Muted
+import app.anchor.ui.components.StatusLine
+import app.anchor.ui.components.SwitchCard
+import app.anchor.ui.components.formatDuration
 import kotlinx.coroutines.launch
-
-const val DEVICE_OWNER_COMMAND = "adb shell dpm set-device-owner app.anchor/.AdminReceiver"
-
-private enum class Step { WELCOME, PRESET, CATEGORIES, FRICTION, DNS, FINISH }
-
-@Composable
-fun OnboardingWizard(onActivate: () -> Unit, onDone: () -> Unit) {
-    val ctx = LocalContext.current
-    val draft = remember { SetupDraft(ctx) }
-    var step by rememberSaveable { mutableStateOf(Step.WELCOME) }
-    var isOwner by remember { mutableStateOf(Policies.isDeviceOwner(ctx)) }
-    var confirm by remember { mutableStateOf<Confirm?>(null) }
-    val progress by animateFloatAsState(
-        targetValue = step.ordinal / (Step.entries.size - 1f),
-        animationSpec = tween(400),
-        label = "progress",
-    )
-
-    // Notices the moment `adb shell dpm set-device-owner` has run, so the last step updates by itself.
-    LaunchedEffect(step) {
-        while (step == Step.FINISH && !isOwner) {
-            delay(2000)
-            isOwner = Policies.isDeviceOwner(ctx)
-        }
-    }
-
-    fun next() {
-        step = Step.entries[step.ordinal + 1]
-    }
-
-    fun back() {
-        step = Step.entries[step.ordinal - 1]
-    }
-
-    fun finish(activate: Boolean) {
-        draft.commit(ctx)
-        if (!activate) {
-            onDone()
-            return
-        }
-        confirm = Confirm(
-            title = "Turn on Anchor?",
-            text = "From now on, loosening anything takes ${draft.restarts} restarts, each at least " +
-                "${formatDuration(Rules.gapMs(draft.gapHours))} apart. Adding blocks stays instant.",
-            confirmLabel = "Turn on",
-        ) {
-            onActivate()
-            onDone()
-        }
-    }
-
-    BackHandler(enabled = step != Step.WELCOME) { back() }
-
-    Scaffold(
-        topBar = {
-            if (step != Step.WELCOME) {
-                LinearProgressIndicator(
-                    progress = { progress },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .statusBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 16.dp),
-                )
-            }
-        },
-        bottomBar = {
-            WizardBar(
-                showBack = step != Step.WELCOME,
-                nextLabel = when {
-                    step == Step.WELCOME -> "Get started"
-                    step == Step.FINISH && isOwner -> "Turn on protection"
-                    step == Step.FINISH -> "Finish"
-                    else -> "Next"
-                },
-                nextEnabled = step != Step.DNS || draft.dnsFilter || draft.privateDnsHostValid,
-                onBack = ::back,
-                onNext = { if (step == Step.FINISH) finish(activate = isOwner) else next() },
-            )
-        },
-    ) { padding ->
-        AnimatedContent(
-            targetState = step,
-            modifier = Modifier.padding(padding).fillMaxSize(),
-            transitionSpec = {
-                val forward = targetState.ordinal > initialState.ordinal
-                val enter = slideInHorizontally(tween(350)) { if (forward) it / 4 else -it / 4 } + fadeIn(tween(350))
-                val exit = slideOutHorizontally(tween(250)) { if (forward) -it / 4 else it / 4 } + fadeOut(tween(250))
-                enter togetherWith exit
-            },
-            label = "step",
-        ) { current ->
-            when (current) {
-                Step.WELCOME -> WelcomeStep()
-                Step.PRESET -> PresetStep(draft)
-                Step.CATEGORIES -> CategoriesStep(draft)
-                Step.FRICTION -> FrictionStep(draft)
-                Step.DNS -> DnsStep(draft)
-                Step.FINISH -> FinishStep(draft, isOwner, onSaveOnly = { finish(activate = false) })
-            }
-        }
-    }
-    ConfirmDialog(confirm) { confirm = null }
-}
-
-@Composable
-private fun WizardBar(
-    showBack: Boolean,
-    nextLabel: String,
-    nextEnabled: Boolean,
-    onBack: () -> Unit,
-    onNext: () -> Unit,
-) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .navigationBarsPadding()
-            .padding(horizontal = 24.dp, vertical = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (showBack) TextButton(onClick = onBack) { Text("Back") }
-        Spacer(Modifier.weight(1f))
-        Button(
-            onClick = onNext,
-            enabled = nextEnabled,
-            contentPadding = PaddingValues(horizontal = 28.dp, vertical = 14.dp),
-        ) { Text(nextLabel) }
-    }
-}
 
 @Composable
 private fun StepPage(title: String, subtitle: String, content: @Composable ColumnScope.() -> Unit) {
@@ -222,7 +86,7 @@ private fun StepPage(title: String, subtitle: String, content: @Composable Colum
 }
 
 @Composable
-private fun WelcomeStep() {
+internal fun WelcomeStep() {
     var shown by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { shown = true }
     val scale by animateFloatAsState(
@@ -295,7 +159,7 @@ private fun Feature(icon: ImageVector, title: String, body: String) {
 }
 
 @Composable
-private fun PresetStep(draft: SetupDraft) {
+internal fun PresetStep(draft: SetupDraft) {
     val ctx = LocalContext.current
     val names = remember { Categories.all(ctx).associate { it.id to it.name } }
     StepPage("Choose a starting point", "Pick the one closest to what you want. You can fine-tune it on the next screens.") {
@@ -320,7 +184,7 @@ private fun PresetStep(draft: SetupDraft) {
 }
 
 @Composable
-private fun CategoriesStep(draft: SetupDraft) {
+internal fun CategoriesStep(draft: SetupDraft) {
     val ctx = LocalContext.current
     val categories = remember { Categories.all(ctx) }
     StepPage("What should be blocked?", "Blocked in Chrome and every app. Matching apps, like Instagram for Social feeds, are hidden too.") {
@@ -337,7 +201,7 @@ private fun CategoriesStep(draft: SetupDraft) {
 }
 
 @Composable
-private fun FrictionStep(draft: SetupDraft) {
+internal fun FrictionStep(draft: SetupDraft) {
     StepPage(
         "How hard should undoing be?",
         "Adding blocks is always instant. Removing one, showing a hidden app or loosening a rule needs an unlock: a number of restarts, spread out over time.",
@@ -374,7 +238,7 @@ private fun FrictionStep(draft: SetupDraft) {
 }
 
 @Composable
-private fun DnsStep(draft: SetupDraft) {
+internal fun DnsStep(draft: SetupDraft) {
     StepPage("How should other apps be filtered?", "Chrome is locked down either way. This decides how everything else on the phone is filtered.") {
         SelectableCard(selected = draft.dnsFilter, onClick = { draft.dnsFilter = true }) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -415,7 +279,7 @@ private fun DnsStep(draft: SetupDraft) {
 }
 
 @Composable
-private fun FinishStep(draft: SetupDraft, isOwner: Boolean, onSaveOnly: () -> Unit) {
+internal fun FinishStep(draft: SetupDraft, isOwner: Boolean, onSaveOnly: () -> Unit) {
     val ctx = LocalContext.current
     val names = remember { Categories.all(ctx).associate { it.id to it.name } }
     StepPage(
