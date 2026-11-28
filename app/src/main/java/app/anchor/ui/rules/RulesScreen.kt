@@ -44,6 +44,7 @@ fun RulesScreen(version: Int, refresh: () -> Unit, onRunSetup: () -> Unit) {
     val windowMinutes = remember(version) { Rules.windowMinutes(ctx) }
     val youtubeStrict = remember(version) { Rules.youtubeStrict(ctx) }
     val freezeInstalls = remember(version) { Rules.freezeInstalls(ctx) }
+    val lockDeveloperOptions = remember(version) { Rules.lockDeveloperOptions(ctx) }
     val dnsFilter = remember(version) { Rules.dnsFilter(ctx) }
     val privateDnsHost = remember(version) { Rules.privateDnsHost(ctx) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
@@ -130,6 +131,19 @@ fun RulesScreen(version: Int, refresh: () -> Unit, onRunSetup: () -> Unit) {
             ) { on ->
                 if (on) stricter("Freeze apps?") { Control.setFreezeInstalls(ctx, true) }
                 else looser { Control.setFreezeInstalls(ctx, false) }
+            }
+        }
+        if (BuildConfig.STRICT) {
+            item {
+                SwitchCard(
+                    title = "Lock developer options",
+                    description = "Developer options and USB debugging are switched off in Settings.",
+                    checked = lockDeveloperOptions,
+                    enabled = !lockDeveloperOptions || canLoosen,
+                ) { on ->
+                    if (on) stricter("Lock developer options?") { Control.setLockDeveloperOptions(ctx, true) }
+                    else looser { Control.setLockDeveloperOptions(ctx, false) }
+                }
             }
         }
         item {

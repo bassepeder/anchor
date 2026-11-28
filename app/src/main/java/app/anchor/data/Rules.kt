@@ -13,6 +13,7 @@ object Rules {
     private const val K_WINDOW_MINUTES = "rule_window_minutes"
     private const val K_YOUTUBE_STRICT = "rule_youtube_strict"
     private const val K_FREEZE_INSTALLS = "rule_freeze_installs"
+    private const val K_LOCK_DEVELOPER_OPTIONS = "rule_lock_developer_options"
     private const val K_DNS_FILTER = "rule_dns_filter"
     private const val K_PRIVATE_DNS_HOST = "rule_private_dns_host"
     private val HOSTNAME = Regex("^[a-z0-9-]+(\\.[a-z0-9-]+)+$")
@@ -36,6 +37,9 @@ object Rules {
     fun youtubeStrict(ctx: Context) = Store.bool(ctx, K_YOUTUBE_STRICT)
     fun freezeInstalls(ctx: Context) = Store.bool(ctx, K_FREEZE_INSTALLS)
 
+    /** Release builds only: no developer options or USB debugging. On unless switched off. */
+    fun lockDeveloperOptions(ctx: Context) = Store.bool(ctx, K_LOCK_DEVELOPER_OPTIONS, default = true)
+
     // Debug builds count the gap in minutes instead of hours so the unlock can be tested quickly.
     fun gapMs(ctx: Context) = gapMs(gapHours(ctx))
     fun gapMs(hours: Int) = hours * if (BuildConfig.STRICT) 3_600_000L else 60_000L
@@ -47,4 +51,6 @@ object Rules {
     fun setWindowMinutes(ctx: Context, value: Int) = Store.edit(ctx) { putInt(K_WINDOW_MINUTES, value) }
     fun setYoutubeStrict(ctx: Context, value: Boolean) = Store.edit(ctx) { putBoolean(K_YOUTUBE_STRICT, value) }
     fun setFreezeInstalls(ctx: Context, value: Boolean) = Store.edit(ctx) { putBoolean(K_FREEZE_INSTALLS, value) }
+    fun setLockDeveloperOptions(ctx: Context, value: Boolean) =
+        Store.edit(ctx) { putBoolean(K_LOCK_DEVELOPER_OPTIONS, value) }
 }
