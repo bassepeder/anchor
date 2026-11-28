@@ -60,7 +60,7 @@ import app.anchor.R
 import app.anchor.data.Categories
 import app.anchor.data.Presets
 import app.anchor.data.Rules
-import app.anchor.protection.DEVICE_OWNER_COMMAND
+import app.anchor.DEVICE_OWNER_COMMAND
 import app.anchor.ui.components.AnchorCard
 import app.anchor.ui.components.Muted
 import app.anchor.ui.components.StatusLine
