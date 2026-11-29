@@ -11,6 +11,7 @@ import android.provider.Telephony
 import android.telecom.TelecomManager
 import android.util.Log
 import androidx.core.net.toUri
+import app.anchor.AdminReceiver
 import app.anchor.BuildConfig
 import app.anchor.data.Categories
 import app.anchor.data.Rules

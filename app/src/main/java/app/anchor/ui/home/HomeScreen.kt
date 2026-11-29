@@ -40,7 +40,7 @@ import app.anchor.data.Stats
 import app.anchor.data.Store
 import app.anchor.filter.ListUpdater
 import app.anchor.protection.Control
-import app.anchor.protection.DEVICE_OWNER_COMMAND
+import app.anchor.DEVICE_OWNER_COMMAND
 import app.anchor.protection.Policies
 import app.anchor.protection.Unlock
 import app.anchor.protection.UnlockState

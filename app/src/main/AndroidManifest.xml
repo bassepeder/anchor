@@ -27,7 +27,7 @@
         </activity>
 
         <receiver
-            android:name=".protection.AdminReceiver"
+            android:name=".AdminReceiver"
             android:exported="true"
             android:permission="android.permission.BIND_DEVICE_ADMIN">
             <meta-data
