@@ -11,6 +11,7 @@ import app.anchor.data.Store
 import app.anchor.filter.FilterVpnService
 import app.anchor.protection.Policies
 import app.anchor.ui.AnchorApp
+import app.anchor.update.SelfUpdater
 import app.anchor.ui.theme.AnchorTheme
 
 class MainActivity : ComponentActivity() {
@@ -34,6 +35,8 @@ class MainActivity : ComponentActivity() {
             Policies.applyAll(this)
             FilterVpnService.start(this)
         }
+        // With the DNS filter off there is no filter service to do the check, so the app does it too.
+        SelfUpdater.checkIfDue(this)
     }
 
     private fun activate() {

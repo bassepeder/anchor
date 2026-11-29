@@ -22,6 +22,17 @@ Anchor is a device-owner app for Android. It blocks adult content and endless fe
 
 An unlock means requesting it in the app, then restarting the phone a set number of times, each restart hours apart. By the time it opens, the urge has passed.
 
+## What device owner means
+
+Device owner is the highest management role Android has, built for company-managed phones. A phone has at most one, and it can only be set over adb on a phone with no accounts on it. Read this before you install:
+
+- **It's what makes the blocks hold.** As device owner, Anchor can lock settings, hide apps, set Chrome's policies, force its own always-on VPN, block its own removal and install its own updates. A normal app can do none of that.
+- **You can't just uninstall it.** A release build comes off only through an unlock (Home › Turn Anchor off) or a factory reset from recovery mode, which wipes the phone.
+- **The phone counts as managed.** Android may show a notice that the device is managed. A work profile can't be added, and apps that check for management, such as some banking and company apps, may behave differently.
+- **Everything stays on the phone.** There is no account and no server. Anchor only goes online for DNS lookups (Cloudflare for Families), the adult-site list and its own updates (both from GitHub).
+
+Try a debug build first: adb keeps working there and can remove it.
+
 ## Setup in a minute
 
 <p align="center">
@@ -63,6 +74,9 @@ An unlock means requesting it in the app, then restarting the phone a set number
 - Restarts needed (1–5), hours between them (1–48) and how long an unlock stays open (10–60 minutes).
 - Strict YouTube, and Freeze apps to stop any new installs.
 - Lock developer options (release builds, on by default): no developer options or USB debugging.
+
+**Updates**
+- As device owner, a release build installs new GitHub releases by itself, so a locked phone needs no adb or sideloading to update. Android only accepts updates signed with the same key.
 
 **Always locked**
 - VPN, Private DNS, date and time, extra users, app cloning, private space and factory reset in Settings.

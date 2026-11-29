@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -33,6 +34,11 @@ import app.anchor.ui.components.Muted
 import app.anchor.ui.components.SectionHeader
 import app.anchor.ui.components.SwitchCard
 import app.anchor.ui.components.TabColumn
+import app.anchor.update.SelfUpdater
+import app.anchor.update.UpdateResult
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 fun RulesScreen(version: Int, refresh: () -> Unit, onRunSetup: () -> Unit) {
@@ -187,11 +193,50 @@ fun RulesScreen(version: Int, refresh: () -> Unit, onRunSetup: () -> Unit) {
                 }
             }
         }
+        item { UpdateCard() }
         if (!BuildConfig.STRICT) {
             item { Muted("Debug build: the time between restarts counts in minutes, not hours.") }
         }
     }
     ConfirmDialog(confirm) { confirm = null }
+}
+
+@Composable
+private fun UpdateCard() {
+    val ctx = LocalContext.current
+    val scope = rememberCoroutineScope()
+    var checking by remember { mutableStateOf(false) }
+    var result by remember { mutableStateOf<UpdateResult?>(null) }
+    AnchorCard("Updates") {
+        Muted(
+            if (SelfUpdater.available(ctx)) {
+                "Version ${BuildConfig.VERSION_NAME}. Anchor installs its own new releases from GitHub, twice a day at most."
+            } else {
+                "Version ${BuildConfig.VERSION_NAME}. Anchor updates itself only as a release build that is device owner."
+            }
+        )
+        if (SelfUpdater.available(ctx)) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                OutlinedButton(
+                    enabled = !checking,
+                    onClick = {
+                        checking = true
+                        result = null
+                        scope.launch {
+                            result = withContext(Dispatchers.IO) { SelfUpdater.update(ctx.applicationContext) }
+                            checking = false
+                        }
+                    },
+                ) { Text(if (checking) "Checking…" else "Check now") }
+                when (result) {
+                    UpdateResult.UP_TO_DATE -> Muted("Up to date.")
+                    UpdateResult.INSTALLING -> Muted("Installing. Anchor will restart.")
+                    UpdateResult.FAILED -> Muted("Update failed. Check your connection.")
+                    UpdateResult.UNAVAILABLE, null -> {}
+                }
+            }
+        }
+    }
 }
 
 @Composable
