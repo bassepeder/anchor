@@ -142,6 +142,12 @@ class ControlTest {
     }
 
     @Test
+    fun `developer options can't be unlocked while locked`() {
+        assertFalse(Control.setLockDeveloperOptions(ctx, false))
+        assertTrue(Rules.lockDeveloperOptions(ctx))
+    }
+
+    @Test
     fun `the DNS filter can't be switched off while locked`() {
         assertFalse(Control.setDnsFilter(ctx, false))
         assertTrue(Rules.dnsFilter(ctx))

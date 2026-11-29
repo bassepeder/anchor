@@ -74,6 +74,11 @@ object Control {
         Policies.applyAll(ctx)
     }
 
+    fun setLockDeveloperOptions(ctx: Context, on: Boolean) = change(ctx, stricter = on) {
+        Rules.setLockDeveloperOptions(ctx, on)
+        Policies.applyAll(ctx)
+    }
+
     fun setDnsFilter(ctx: Context, on: Boolean) = change(ctx, stricter = on) {
         Rules.setDnsFilter(ctx, on)
         Policies.applyAll(ctx)

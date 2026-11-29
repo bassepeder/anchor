@@ -62,10 +62,11 @@ An unlock means requesting it in the app, then restarting the phone a set number
 **Rules**
 - Restarts needed (1–5), hours between them (1–48) and how long an unlock stays open (10–60 minutes).
 - Strict YouTube, and Freeze apps to stop any new installs.
+- Lock developer options (release builds, on by default): no developer options or USB debugging.
 
 **Always locked**
 - VPN, Private DNS, date and time, extra users, app cloning, private space and factory reset in Settings.
-- Release builds also turn off safe mode, USB debugging and sideloading.
+- Release builds also turn off safe mode and sideloading.
 
 ## Build
 

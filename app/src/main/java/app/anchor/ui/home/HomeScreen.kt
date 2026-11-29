@@ -293,7 +293,11 @@ private fun ActivateCard(onClick: () -> Unit) {
                 "• Forces SafeSearch and turns off incognito\n" +
                 "• Hides every other browser and the apps you picked\n" +
                 "• Locks VPN, private DNS, date and time, extra users and factory reset" +
-                if (BuildConfig.STRICT) "\n• Turns off safe mode, USB debugging and sideloading" else ""
+                when {
+                    !BuildConfig.STRICT -> ""
+                    Rules.lockDeveloperOptions(LocalContext.current) -> "\n• Turns off safe mode, USB debugging and sideloading"
+                    else -> "\n• Turns off safe mode and sideloading"
+                }
         )
         Muted("Set up Sites, Apps and Rules first: before Anchor is on, everything can still be changed freely.")
         Button(onClick = onClick) { Text("Turn on protection") }

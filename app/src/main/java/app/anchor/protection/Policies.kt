@@ -38,7 +38,6 @@ object Policies {
         add(UserManager.DISALLOW_FACTORY_RESET)       // Settings reset blocked; recovery mode still works
         if (strict) {
             add(UserManager.DISALLOW_SAFE_BOOT)                         // safe mode would skip Anchor
-            add(UserManager.DISALLOW_DEBUGGING_FEATURES)                // no adb
             add(UserManager.DISALLOW_INSTALL_UNKNOWN_SOURCES_GLOBALLY)  // no sideloaded browsers
         }
     }
@@ -49,6 +48,11 @@ object Policies {
         val a = admin(ctx)
         baseRestrictions(BuildConfig.STRICT).forEach { r -> safe("restriction $r") { dpm.addUserRestriction(a, r) } }
         setRestriction(dpm, a, UserManager.DISALLOW_INSTALL_APPS, Rules.freezeInstalls(ctx))
+        // Debug builds always keep adb, or they couldn't be removed.
+        setRestriction(
+            dpm, a, UserManager.DISALLOW_DEBUGGING_FEATURES,
+            BuildConfig.STRICT && Rules.lockDeveloperOptions(ctx),
+        )
         safe("block own uninstall") { dpm.setUninstallBlocked(a, ctx.packageName, true) }
         safe("automatic time") { dpm.setAutoTimeEnabled(a, true) }
         safe("enable chrome") { dpm.enableSystemApp(a, CHROME) }
@@ -155,6 +159,7 @@ object Policies {
         FilterVpnService.stop(ctx)
         val extra = listOf(
             UserManager.DISALLOW_INSTALL_APPS,
+            UserManager.DISALLOW_DEBUGGING_FEATURES,
             UserManager.DISALLOW_CONFIG_VPN,
             UserManager.DISALLOW_CONFIG_PRIVATE_DNS,
         )
