@@ -47,6 +47,10 @@
             </intent-filter>
         </receiver>
 
+        <receiver
+            android:name=".update.UpdateReceiver"
+            android:exported="false" />
+
         <service
             android:name=".filter.FilterVpnService"
             android:exported="true"

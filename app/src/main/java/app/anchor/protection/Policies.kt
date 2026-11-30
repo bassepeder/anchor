@@ -63,6 +63,12 @@ object Policies {
         applyDns(ctx, dpm, a)
     }
 
+    /** For Anchor's own update only. The next applyAll puts Freeze apps back. */
+    fun allowInstalls(ctx: Context) {
+        if (!isDeviceOwner(ctx)) return
+        safe("allow installs") { dpm(ctx).clearUserRestriction(admin(ctx), UserManager.DISALLOW_INSTALL_APPS) }
+    }
+
     private fun applyDns(ctx: Context, dpm: DevicePolicyManager, a: ComponentName) {
         val filter = Rules.dnsFilter(ctx)
         val host = Rules.privateDnsHost(ctx)

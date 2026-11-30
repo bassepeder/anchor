@@ -9,6 +9,7 @@ import android.os.ParcelFileDescriptor
 import androidx.core.content.ContextCompat
 import app.anchor.data.Rules
 import app.anchor.protection.Policies
+import app.anchor.update.SelfUpdater
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.io.IOException
@@ -124,6 +125,7 @@ class FilterVpnService : VpnService() {
             while (true) {
                 Thread.sleep(delayMs)
                 ListUpdater.updateIfDue(applicationContext)
+                SelfUpdater.checkIfDue(applicationContext)
                 delayMs = 6 * 60 * 60_000L
             }
         } catch (_: InterruptedException) {
