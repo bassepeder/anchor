@@ -1,42 +1,96 @@
-# Anchor
+<p align="center">
+  <img src="docs/icon.svg" width="120" alt="Anchor icon">
+</p>
+
+<h1 align="center">Anchor</h1>
+
+<p align="center">
+  <img src="docs/screenshots/home.png" width="200" alt="Home">
+  <img src="docs/screenshots/sites.png" width="200" alt="Sites">
+  <img src="docs/screenshots/rules.png" width="200" alt="Rules">
+  <img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark mode">
+</p>
 
 Anchor is an Android app that blocks adult content and endless feeds, in Chrome and in every other app, and hides the apps you don't want on your phone. It runs as device owner, so it can't be uninstalled or switched off in Settings.
 
-Stricter settings apply right away. Looser ones need an unlock. You ask for one in the app, then restart the phone a set number of times, hours apart.
+Stricter settings apply right away. Looser ones need an unlock. You ask for one in the app, then restart the phone a set number of times, hours apart. The recommended preset is 3 restarts 12 hours apart, slow enough that you can't lift a block on impulse.
 
-## Build
+## What device owner means
 
-With the Android SDK installed and `ANDROID_HOME` set:
+Device owner is the highest management role Android has. It was built for company-managed phones. A phone has at most one device owner, and it can only be set over adb on a phone with no accounts on it.
 
-```bash
-./gradlew assembleDebug
-```
+- Device owner lets Anchor lock settings, hide apps, set Chrome's policies, force its own always-on VPN, block its own removal and install its own updates.
+- A release build can only be removed through an unlock (Home > Turn Anchor off) or a factory reset from recovery mode, which wipes the phone.
+- Android treats the phone as managed and may show a notice saying so. You can't add a work profile, and apps that check for management, such as some banking and company apps, may behave differently.
+- There's no account and no Anchor server. It only goes online for DNS lookups (Cloudflare for Families) and to download the adult-site list and its own updates, both from GitHub.
 
-A debug build is for testing. adb, safe mode and sideloading keep working, restarts only need to be minutes apart, and adb can remove the app. A release build is the one to actually use.
+Try a debug build first. adb keeps working there and can remove it.
 
-GitHub Actions builds and lints every push to `main` and every pull request, and attaches both APKs to the run. Pushing a tag like `v0.1.0` publishes a signed GitHub release.
+## Setup
 
-## Install
+<p align="center">
+  <img src="docs/screenshots/onboarding-welcome.png" width="200" alt="Welcome">
+  <img src="docs/screenshots/onboarding-presets.png" width="200" alt="Presets">
+  <img src="docs/screenshots/onboarding-friction.png" width="200" alt="Unlock friction">
+  <img src="docs/screenshots/onboarding-finish.png" width="200" alt="Summary">
+</p>
 
-1. Turn on USB debugging: Settings › About phone › Software information › tap Build number 7 times, then Developer options › USB debugging.
-2. Settings › Accounts and backup › Manage accounts: remove **every** account. Remove Secure Folder if you have one. Android refuses to set a device owner while accounts exist.
-3. Install the app and make it device owner:
+The setup wizard starts from one of four presets. Each one adds to the one above it.
 
-```bash
-adb install -t app/build/outputs/apk/debug/app-debug.apk
-```
+| Preset | Blocks | Unlock |
+|---|---|---|
+| Essentials | Adult content, bypass tools | 2 restarts, 6 hours apart |
+| Balanced (recommended) | + social feeds, short videos | 3 restarts, 12 hours apart |
+| Focused | + gambling, dating, strict YouTube | 3 restarts, 12 hours apart |
+| Just a phone | + video and streaming, no new apps | 5 restarts, 24 hours apart |
 
-```bash
-adb shell dpm set-device-owner app.anchor/.AdminReceiver
-```
+## Sites
 
-4. Add your accounts back, open Anchor and go through the setup wizard. Its last screen offers **Turn on protection**.
+- Adult content and bypass tools (proxies, Tor, translation proxies) are always blocked. Social feeds, short videos, video and streaming, gambling and dating can each be switched on.
+- You can block your own sites, including paths like `youtube.com/shorts`, and add sites to an "Always allowed" list when something is blocked by mistake.
+- Known adult sites come from the [HaGeZi NSFW list](https://github.com/hagezi/dns-blocklists), refreshed weekly. Cloudflare for Families is the upstream DNS.
 
-For a release build, install `app-release.apk` without `-t`. A debug build can be removed with `adb shell dpm remove-active-admin app.anchor/.AdminReceiver`. A release build can only be removed through an unlock (Home › Turn Anchor off) or a factory reset from recovery mode.
+## Apps
 
-## Test before going strict
+- Any app can be hidden with one tap. Hidden apps stay installed and keep their data.
+- Every browser except Chrome is hidden, including ones installed later. So are apps in the categories you've switched on.
+- The phone, SMS, home screen and Settings apps can't be hidden.
 
-On the debug build, check that:
+## Chrome
+
+Chrome is locked down with managed policies: the blocklists, no incognito, no secure DNS of its own, SafeSearch, YouTube restricted mode, Google's adult-site filter and no article feed. You can check them on the phone at `chrome://policy`.
+
+## DNS filter
+
+- On by default. It runs on the phone as an always-on VPN that only handles DNS lookups, so blocking works in every app.
+- It forces SafeSearch on Google, Bing and DuckDuckGo, and YouTube restricted mode, in every app.
+- It catches apps that try to use public resolvers such as Google, Cloudflare, Quad9, NextDNS or AdGuard directly.
+- If you use AdGuard, turn Anchor's filter off. Anchor then frees the VPN slot for the AdGuard app, and can lock Private DNS to your own hostname (`xxxxxxxx.d.adguard-dns.com`) so it can't be switched off.
+
+## Rules
+
+- The number of restarts an unlock needs (1-5), the hours between them (1-48) and how long an unlock stays open (10-60 minutes).
+- Strict YouTube.
+- Freeze apps, which stops any new installs.
+- Lock developer options, which turns off developer options and USB debugging. Release builds only, on by default.
+
+## Updates
+
+A release build installs new GitHub releases by itself, so a locked phone doesn't need adb or sideloading to update. Android only accepts updates signed with the same key.
+
+## Always locked
+
+- In Settings: VPN, Private DNS, date and time, extra users, app cloning, private space and factory reset.
+- Release builds also turn off safe mode and sideloading.
+
+## Build and install
+
+- [Build](docs/build.md): build the debug or release APK yourself.
+- [Install](docs/install.md): put it on a phone and make it device owner over adb.
+
+## Testing on a debug build
+
+Before moving to a release build, check on the debug build that:
 
 - Blocked sites fail in Chrome and in other apps, and `chrome://policy` lists the policies.
 - Google image search is SafeSearch-filtered in the Google app too.
@@ -51,7 +105,7 @@ Categories live in [`categories.txt`](app/src/main/assets/categories.txt). The f
 
 ## Limits
 
-- Factory reset from recovery mode can't be blocked. It's the emergency exit if something breaks.
+- Factory reset from recovery mode can't be blocked. It is the way out if something breaks.
 - Shorts and Reels inside the YouTube and Instagram apps can't be blocked. Hide those apps instead.
 - With the DNS filter on, the phone has no internet while the filter isn't running.
 - Freeze apps can stop app updates too.
