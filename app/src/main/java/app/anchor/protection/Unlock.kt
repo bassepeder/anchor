@@ -18,6 +18,9 @@ object Unlock {
     private const val K_LAST_BOOT = "unlock_last_boot"
     private const val K_OPEN_UNTIL = "unlock_open_until"
 
+    /** After protection is turned on, everything can still be undone for this long. */
+    const val GRACE_MS = 60 * 60_000L
+
     /** Wall clock. Tests replace it; on the phone, automatic time keeps it honest. */
     internal var clock: () -> Long = System::currentTimeMillis
 
@@ -29,6 +32,14 @@ object Unlock {
             return UnlockState.LOCKED
         }
         return s
+    }
+
+    fun graceUntil(ctx: Context) = Store.activatedAt(ctx) + GRACE_MS
+
+    /** A start time in the future means the clock was set ahead before turning on, so it doesn't count. */
+    fun inGrace(ctx: Context): Boolean {
+        val since = Store.activatedAt(ctx)
+        return since > 0 && now() in since until since + GRACE_MS
     }
 
     fun counted(ctx: Context) = Store.int(ctx, K_COUNTED)

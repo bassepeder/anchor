@@ -182,6 +182,47 @@ class ControlTest {
         assertFalse(Control.removeSite(ctx, "example.com"))
     }
 
+    private fun turnOnAt(time: Long) {
+        Store.setActivated(ctx, false)
+        Store.setActivated(ctx, true, now = time)
+    }
+
+    @Test
+    fun `everything can be loosened in the grace period after turning on`() {
+        turnOnAt(clock.now)
+        Control.addSite(ctx, "example.com")
+        clock.advance(Unlock.GRACE_MS - 1)
+        assertTrue(Control.removeSite(ctx, "example.com"))
+        assertTrue(Control.setDnsFilter(ctx, false))
+        assertTrue(Control.turnOff(ctx))
+        assertFalse(Store.isActivated(ctx))
+    }
+
+    @Test
+    fun `the grace period ends`() {
+        turnOnAt(clock.now)
+        Control.addSite(ctx, "example.com")
+        clock.advance(Unlock.GRACE_MS)
+        assertFalse(Control.removeSite(ctx, "example.com"))
+        assertFalse(Control.turnOff(ctx))
+    }
+
+    @Test
+    fun `turning on with the clock set ahead gives no grace period`() {
+        turnOnAt(clock.now + 365 * 86_400_000L)
+        assertFalse(Control.turnOff(ctx))
+        assertTrue(Store.isActivated(ctx))
+    }
+
+    @Test
+    fun `turning on again starts a new grace period`() {
+        turnOnAt(clock.now)
+        clock.advance(Unlock.GRACE_MS)
+        assertFalse(Unlock.inGrace(ctx))
+        turnOnAt(clock.now)
+        assertTrue(Unlock.inGrace(ctx))
+    }
+
     @Test
     fun `turning Anchor off needs an unlock`() {
         assertFalse(Control.turnOff(ctx))

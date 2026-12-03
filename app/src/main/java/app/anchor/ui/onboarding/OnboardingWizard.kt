@@ -36,6 +36,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import app.anchor.data.Rules
 import app.anchor.protection.Policies
+import app.anchor.protection.Unlock
 import app.anchor.ui.components.Confirm
 import app.anchor.ui.components.ConfirmDialog
 import app.anchor.ui.components.formatDuration
@@ -80,7 +81,8 @@ fun OnboardingWizard(onActivate: () -> Unit, onDone: () -> Unit) {
         }
         confirm = Confirm(
             title = "Turn on Anchor?",
-            text = "From now on, loosening anything takes ${draft.restarts} restarts, each at least " +
+            text = "For the first ${formatDuration(Unlock.GRACE_MS)} you can still change anything or turn Anchor off. " +
+                "After that, loosening anything takes ${draft.restarts} restarts, each at least " +
                 "${formatDuration(Rules.gapMs(draft.gapHours))} apart. Adding blocks stays instant.",
             confirmLabel = "Turn on",
         ) {
