@@ -77,8 +77,9 @@ object Policies {
         if (filter) {
             // Strict Private DNS would send lookups past the VPN, so it's kept on automatic.
             safe("private dns") { dpm.setGlobalPrivateDnsModeOpportunistic(a) }
-            // lockdown = true: if the filter isn't running, nothing gets online.
-            safe("always-on vpn") { dpm.setAlwaysOnVpnPackage(a, ctx.packageName, true) }
+            // lockdown = false: lockdown blocks everything that doesn't go through the tunnel, and only
+            // DNS does. Always-on still restarts the filter, and DISALLOW_CONFIG_VPN keeps it in place.
+            safe("always-on vpn") { dpm.setAlwaysOnVpnPackage(a, ctx.packageName, false) }
         } else {
             // Give up the VPN slot so another filter (e.g. the AdGuard app) can use it.
             safe("always-on vpn off") {
