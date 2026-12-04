@@ -33,7 +33,7 @@ adb shell dpm set-device-owner app.anchor/.AdminReceiver
 adb shell dpm list-owners
 ```
 
-7. Add your accounts back, open Anchor and go through the setup wizard. Its last screen offers **Turn on protection**.
+7. Add your accounts back, open Anchor and go through the setup wizard. Its last screen offers **Turn on protection**. For the first hour after that you can still turn Anchor off from Home without an unlock, so check that your apps still work.
 
 ## Common issues
 

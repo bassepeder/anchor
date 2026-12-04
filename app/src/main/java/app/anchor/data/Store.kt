@@ -48,9 +48,9 @@ object Store {
     fun isActivated(ctx: Context) = bool(ctx, "activated")
     fun activatedAt(ctx: Context) = long(ctx, "activated_at")
 
-    fun setActivated(ctx: Context, value: Boolean) = edit(ctx) {
+    fun setActivated(ctx: Context, value: Boolean, now: Long = System.currentTimeMillis()) = edit(ctx) {
         putBoolean("activated", value)
         if (!value) remove("activated_at")
-        else if (activatedAt(ctx) == 0L) putLong("activated_at", System.currentTimeMillis())
+        else if (activatedAt(ctx) == 0L) putLong("activated_at", now)
     }
 }

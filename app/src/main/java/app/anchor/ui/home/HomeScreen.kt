@@ -102,6 +102,7 @@ fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
     }
     val data = remember(version, now / 15_000) { loadHome(ctx) }
     val unlock = remember(version, now) { Unlock.state(ctx) }
+    val inGrace = remember(version, now) { Unlock.inGrace(ctx) }
     var confirm by remember { mutableStateOf<Confirm?>(null) }
 
     TabColumn {
@@ -112,7 +113,8 @@ fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
                 ActivateCard(onClick = {
                     confirm = Confirm(
                         title = "Turn on Anchor?",
-                        text = "From now on, loosening anything takes an unlock: ${Rules.restarts(ctx)} restarts, " +
+                        text = "For the first ${formatDuration(Unlock.GRACE_MS)} you can still change anything or turn " +
+                            "Anchor off. After that, loosening anything takes an unlock: ${Rules.restarts(ctx)} restarts, " +
                             "each at least ${formatDuration(Rules.gapMs(ctx))} apart. Adding blocks stays instant.",
                         confirmLabel = "Turn on",
                     ) {
@@ -134,7 +136,7 @@ fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
                 }
                 item { ProtectionCard(data) }
                 item {
-                    UnlockCard(unlock, now, refresh, onTurnOff = {
+                    val onTurnOff = {
                         confirm = Confirm(
                             title = "Turn Anchor off completely?",
                             text = "Every block is lifted and Anchor stops being device owner. You can then uninstall it.",
@@ -144,7 +146,9 @@ fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
                             Control.turnOff(ctx)
                             refresh()
                         }
-                    })
+                    }
+                    if (inGrace) GraceCard(Unlock.graceUntil(ctx) - now, onTurnOff)
+                    else UnlockCard(unlock, now, refresh, onTurnOff)
                 }
             }
         }
@@ -216,6 +220,29 @@ private fun ProtectionCard(data: HomeData) {
 }
 
 @Composable
+private fun GraceCard(remainingMs: Long, onTurnOff: () -> Unit) {
+    AnchorCard("Just turned on") {
+        Text(
+            "For another ${formatCountdown(remainingMs)} you can still remove blocks, show apps, loosen rules " +
+                "or turn Anchor off without an unlock."
+        )
+        Muted("Check now that the apps you need still work, like your bank and messaging.")
+        TurnOffButton(onTurnOff)
+    }
+}
+
+@Composable
+private fun TurnOffButton(onClick: () -> Unit) {
+    Button(
+        onClick = onClick,
+        colors = ButtonDefaults.buttonColors(
+            containerColor = MaterialTheme.colorScheme.error,
+            contentColor = MaterialTheme.colorScheme.onError,
+        ),
+    ) { Text("Turn Anchor off") }
+}
+
+@Composable
 private fun UnlockCard(state: UnlockState, now: Long, refresh: () -> Unit, onTurnOff: () -> Unit) {
     val ctx = LocalContext.current
     AnchorCard("Unlock") {
@@ -258,13 +285,7 @@ private fun UnlockCard(state: UnlockState, now: Long, refresh: () -> Unit, onTur
                         Unlock.lock(ctx)
                         refresh()
                     }) { Text("Lock now") }
-                    Button(
-                        onClick = onTurnOff,
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error,
-                            contentColor = MaterialTheme.colorScheme.onError,
-                        ),
-                    ) { Text("Turn Anchor off") }
+                    TurnOffButton(onTurnOff)
                 }
             }
         }
@@ -299,7 +320,10 @@ private fun ActivateCard(onClick: () -> Unit) {
                     else -> "\n• Turns off safe mode and sideloading"
                 }
         )
-        Muted("Set up Sites, Apps and Rules first: before Anchor is on, everything can still be changed freely.")
+        Muted(
+            "Set up Sites, Apps and Rules first: before Anchor is on, and for the first " +
+                "${formatDuration(Unlock.GRACE_MS)} after, everything can still be changed freely."
+        )
         Button(onClick = onClick) { Text("Turn on protection") }
     }
 }

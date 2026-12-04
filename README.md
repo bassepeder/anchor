@@ -15,6 +15,8 @@ Anchor is an Android app that blocks adult content and endless feeds, in Chrome 
 
 Making Anchor stricter takes effect immediately. Making it looser takes an unlock: you request one in the app, then restart the phone a set number of times with hours between each restart. With the recommended preset that is 3 restarts, 12 hours apart, so a block can't be lifted on impulse.
 
+For the first hour after you turn protection on, everything can still be changed or turned off without an unlock. Use it to check that the apps you need still work.
+
 ## What device owner means
 
 Device owner is the highest management role Android has. It was built for company-managed phones. A phone has at most one device owner, and it can only be set over adb on a phone with no accounts on it.

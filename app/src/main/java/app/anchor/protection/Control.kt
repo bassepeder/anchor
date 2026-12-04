@@ -10,11 +10,12 @@ import app.anchor.filter.FilterVpnService
 
 /**
  * Every user-facing change goes through here. Stricter changes apply instantly; looser ones only
- * while an unlock is open (or before Anchor is turned on). The UI disables controls too, but this
+ * while an unlock is open, in the grace period after turning on, or before Anchor is turned on. The UI disables controls too, but this
  * re-checks at the moment of the change, in case the unlock expired while the screen was open.
  */
 object Control {
-    fun canLoosen(ctx: Context) = !Policies.isEnforcing(ctx) || Unlock.state(ctx) == UnlockState.OPEN
+    fun canLoosen(ctx: Context) =
+        !Policies.isEnforcing(ctx) || Unlock.state(ctx) == UnlockState.OPEN || Unlock.inGrace(ctx)
 
     fun addSite(ctx: Context, entry: String) {
         Store.addTo(ctx, Store.USER_SITES, entry)
