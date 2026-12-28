@@ -2,7 +2,7 @@
 
 Anchor has to be made device owner over adb. Read [what device owner means](../README.md#what-device-owner-means) first.
 
-A release build that is device owner can only be removed through an unlock (Home > Turn Anchor off) or a factory reset from recovery mode. A debug build can also be removed with `adb shell dpm remove-active-admin app.anchor/.AdminReceiver`.
+To remove a release build that is device owner, turn it off (Home > Turn Anchor off, which takes an unlock after the first hour), then tap Give up device owner. The only other way is a factory reset from recovery mode. A debug build can also be removed with `adb shell dpm remove-active-admin app.anchor/.AdminReceiver`.
 
 Get an APK from the [releases page](https://github.com/bassepeder/anchor/releases), or [build one](build.md).
 

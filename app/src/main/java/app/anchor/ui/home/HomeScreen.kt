@@ -109,19 +109,35 @@ fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
         item { Hero(data.enforcing, data.days) }
         when {
             !data.isOwner -> item { SetupCard() }
-            !data.enforcing -> item {
-                ActivateCard(onClick = {
-                    confirm = Confirm(
-                        title = "Turn on Anchor?",
-                        text = "For the first ${formatDuration(Unlock.GRACE_MS)} you can still change anything or turn " +
-                            "Anchor off. After that, loosening anything takes an unlock: ${Rules.restarts(ctx)} restarts, " +
-                            "each at least ${formatDuration(Rules.gapMs(ctx))} apart. Adding blocks stays instant.",
-                        confirmLabel = "Turn on",
-                    ) {
-                        onActivate()
-                        refresh()
-                    }
-                })
+            !data.enforcing -> {
+                item {
+                    ActivateCard(onClick = {
+                        confirm = Confirm(
+                            title = "Turn on Anchor?",
+                            text = "For the first ${formatDuration(Unlock.GRACE_MS)} you can still change anything or turn " +
+                                "Anchor off. After that, loosening anything takes an unlock: ${Rules.restarts(ctx)} restarts, " +
+                                "each at least ${formatDuration(Rules.gapMs(ctx))} apart. Adding blocks stays instant.",
+                            confirmLabel = "Turn on",
+                        ) {
+                            onActivate()
+                            refresh()
+                        }
+                    })
+                }
+                item {
+                    RemoveCard(onClick = {
+                        confirm = Confirm(
+                            title = "Give up device owner?",
+                            text = "Protection can't be turned on without it. Getting it back takes a computer, and every " +
+                                "account has to be removed from the phone first.",
+                            confirmLabel = "Give up",
+                            destructive = true,
+                        ) {
+                            Control.giveUpDeviceOwner(ctx)
+                            refresh()
+                        }
+                    })
+                }
             }
             else -> {
                 item {
@@ -138,8 +154,8 @@ fun HomeScreen(version: Int, refresh: () -> Unit, onActivate: () -> Unit) {
                 item {
                     val onTurnOff = {
                         confirm = Confirm(
-                            title = "Turn Anchor off completely?",
-                            text = "Every block is lifted and Anchor stops being device owner. You can then uninstall it.",
+                            title = "Turn Anchor off?",
+                            text = "Every block is lifted. Your settings are kept, and you can turn it on again from here at any time.",
                             confirmLabel = "Turn off",
                             destructive = true,
                         ) {
@@ -302,7 +318,15 @@ private fun SetupCard() {
             Text(DEVICE_OWNER_COMMAND, fontFamily = FontFamily.Monospace)
         }
         Text("3. Add your accounts back and reopen Anchor.")
-        Muted("You can already pick categories, apps and rules in the other tabs. If you just turned Anchor off, you can uninstall it now.")
+        Muted("You can already pick categories, apps and rules in the other tabs. If you just gave up device owner, you can uninstall it now.")
+    }
+}
+
+@Composable
+private fun RemoveCard(onClick: () -> Unit) {
+    AnchorCard("Remove Anchor") {
+        Text("Android doesn't let a device owner be uninstalled. Give that up first if you want Anchor gone, or if an app refuses to run on a managed phone.")
+        OutlinedButton(onClick = onClick) { Text("Give up device owner") }
     }
 }
 

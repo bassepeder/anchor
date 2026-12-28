@@ -130,6 +130,13 @@ object Control {
         Unlock.lock(ctx)
     }
 
+    /** Only once protection is off, or it would be a way around the unlock. */
+    fun giveUpDeviceOwner(ctx: Context): Boolean {
+        if (Policies.isEnforcing(ctx)) return false
+        Policies.giveUpDeviceOwner(ctx)
+        return true
+    }
+
     private inline fun change(ctx: Context, stricter: Boolean, block: () -> Unit): Boolean =
         if (stricter) {
             block()

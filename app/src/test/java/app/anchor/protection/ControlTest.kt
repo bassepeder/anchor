@@ -1,6 +1,7 @@
 package app.anchor.protection
 
 import app.anchor.FakeClock
+import android.os.UserManager
 import app.anchor.appContext
 import app.anchor.data.Categories
 import app.anchor.data.Category
@@ -291,5 +292,29 @@ class ControlTest {
         assertTrue(Control.turnOff(ctx))
         assertFalse(Store.isActivated(ctx))
         assertEquals(UnlockState.LOCKED, Unlock.state(ctx))
+    }
+
+    @Test
+    fun `turning Anchor off keeps it device owner and lifts the restrictions`() {
+        Policies.applyAll(ctx)
+        val users = ctx.getSystemService(UserManager::class.java)
+        assertTrue(users.hasUserRestriction(UserManager.DISALLOW_FACTORY_RESET))
+        assertTrue(users.hasUserRestriction(UserManager.DISALLOW_CONFIG_VPN))
+        openUnlock()
+        assertTrue(Control.turnOff(ctx))
+        assertTrue(Policies.isDeviceOwner(ctx))
+        assertFalse(Policies.isEnforcing(ctx))
+        assertFalse(users.hasUserRestriction(UserManager.DISALLOW_FACTORY_RESET))
+        assertFalse(users.hasUserRestriction(UserManager.DISALLOW_CONFIG_VPN))
+    }
+
+    @Test
+    fun `device owner can only be given up while protection is off`() {
+        openUnlock()
+        assertFalse(Control.giveUpDeviceOwner(ctx))
+        assertTrue(Policies.isDeviceOwner(ctx))
+
+        Control.turnOff(ctx)
+        assertTrue(Control.giveUpDeviceOwner(ctx))
     }
 }

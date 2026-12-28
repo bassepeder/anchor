@@ -164,6 +164,7 @@ object Policies {
             .toSet()
     }
 
+    /** Lifts everything but stays device owner, so turning protection on again takes one tap. */
     fun releaseAll(ctx: Context) {
         if (!isDeviceOwner(ctx)) return
         val dpm = dpm(ctx)
@@ -188,8 +189,13 @@ object Policies {
         safe("release chrome") { dpm.setUninstallBlocked(a, CHROME, false) }
         safe("release self") { dpm.setUninstallBlocked(a, ctx.packageName, false) }
         Store.setActivated(ctx, false)
+    }
+
+    /** Android doesn't let a device owner be uninstalled. Getting the role back takes a computer and a phone without accounts. */
+    fun giveUpDeviceOwner(ctx: Context) {
+        if (!isDeviceOwner(ctx) || isEnforcing(ctx)) return
         @Suppress("DEPRECATION")
-        safe("clear device owner") { dpm.clearDeviceOwnerApp(ctx.packageName) }
+        safe("clear device owner") { dpm(ctx).clearDeviceOwnerApp(ctx.packageName) }
     }
 
     private inline fun safe(what: String, block: () -> Unit) {

@@ -23,7 +23,8 @@ For the first hour after you turn protection on, everything can still be changed
 Device owner is the highest management role Android has. It was built for company-managed phones. A phone has at most one device owner, and it can only be set over adb on a phone with no accounts on it.
 
 - Device owner lets Anchor lock settings, hide apps, set Chrome's policies, force its own always-on VPN, block its own removal and install its own updates.
-- A release build can only be removed through an unlock (Home > Turn Anchor off) or a factory reset from recovery mode, which wipes the phone.
+- Home > Turn Anchor off lifts every block, but Anchor stays device owner, so you can turn it on again without a computer. After the first hour, turning it off takes an unlock.
+- To uninstall a release build, turn it off and then tap Give up device owner on Home. The only other way is a factory reset from recovery mode, which wipes the phone.
 - Android treats the phone as managed and may show a notice saying so. You can't add a work profile, and apps that check for management, such as some banking and company apps, may behave differently.
 - There's no account and no Anchor server. Your position never leaves the phone. Anchor only goes online for DNS lookups (Cloudflare, or the network's own DNS when that's blocked) to download the adult-site list and its own updates, both from GitHub, and to load the map from OpenStreetMap while you're picking a place.
 
