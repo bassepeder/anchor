@@ -20,11 +20,14 @@ class DnsFilterTest {
     private val ctx get() = appContext
     private val upstreamIp = byteArrayOf(93, 184.toByte(), 216.toByte(), 34)
     private val forwarded = mutableListOf<String>()
+    private val unfiltered = mutableListOf<String>()
     private var upstreamUp = true
 
     private val filter by lazy {
-        DnsFilter(ctx) { query ->
-            forwarded += DnsPacket.questionName(query)!!
+        DnsFilter(ctx) { query, filtered ->
+            val name = DnsPacket.questionName(query)!!
+            forwarded += name
+            if (!filtered) unfiltered += name
             if (upstreamUp) DnsPacket.answerA(query, listOf(upstreamIp)) else null
         }
     }
@@ -54,6 +57,17 @@ class DnsFilterTest {
         val answer = ask("example.com")!!
         assertEquals(listOf("example.com"), forwarded)
         assertArrayEquals(upstreamIp, DnsPacket.aRecords(answer).single())
+    }
+
+    @Test
+    fun `allowed names skip the upstream's own blocking, others don't`() {
+        Store.addTo(ctx, Store.ALLOWED, "archive.ph")
+        BlockList.reload(ctx)
+        ask("archive.ph")
+        ask("www.archive.ph")
+        ask("example.com")
+        ask("www.google.com")
+        assertEquals(listOf("archive.ph", "www.archive.ph"), unfiltered)
     }
 
     @Test

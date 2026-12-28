@@ -13,6 +13,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import java.io.File
 
 @RunWith(RobolectricTestRunner::class)
 class BlockListTest {
@@ -126,5 +127,35 @@ class BlockListTest {
         Categories.setEnabled(ctx, "social", false)
         BlockList.reload(ctx)
         assertFalse(BlockList.isBlocked("instagram.com"))
+    }
+
+    @Test
+    fun `dating sites on the downloaded list follow the dating category`() {
+        File(ctx.filesDir, "adult-list.txt").writeText("tinder.com\nbadoocdn.com\nadult.example\n")
+        BlockList.reloadDownloaded(ctx)
+        try {
+            assertFalse(BlockList.isBlocked("tinder.com"))
+            assertFalse(BlockList.isBlocked("img.badoocdn.com"))
+            assertFalse(BlockList.isBlockedElsewhere(ctx, "tinder.com"))
+            assertTrue(BlockList.isBlocked("adult.example"))
+            Categories.setEnabled(ctx, "dating", true)
+            BlockList.reload(ctx)
+            assertTrue(BlockList.isBlocked("tinder.com"))
+        } finally {
+            File(ctx.filesDir, "adult-list.txt").delete()
+            BlockList.reloadDownloaded(ctx)
+        }
+    }
+
+    @Test
+    fun `banks, payments and ID services are never blocked, whatever is switched on`() {
+        Categories.all(ctx).forEach { Categories.setEnabled(ctx, it.id, true) }
+        BlockList.reload(ctx)
+        val needed = listOf(
+            "nordea.no", "android.backend.nordea.com", "dnb.no", "sparebank1.no", "vipps.no", "api.vipps.no",
+            "bankid.no", "api.app.bankid.no", "idporten.no", "altinn.no", "nets.eu", "paypal.com", "klarna.com",
+            "pay.google.com", "fcm.googleapis.com", "playintegrity.googleapis.com", "accounts.google.com",
+        )
+        assertEquals(emptyList<String>(), needed.filter { BlockList.isBlocked(it) || SafeSearch.target(it, true) != null })
     }
 }

@@ -132,10 +132,14 @@ description = Tinder, Bumble, Hinge, Badoo, Grindr and similar apps and sites.
 tinder.com
 gotinder.com
 bumble.com
+bumbcdn.com
 hinge.co
 badoo.com
+badoocdn.com
 grindr.com
+grindr.mobi
 okcupid.com
+okccdn.com
 happn.com
 feeld.co
 app:com.tinder

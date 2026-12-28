@@ -25,7 +25,7 @@ Device owner is the highest management role Android has. It was built for compan
 - Device owner lets Anchor lock settings, hide apps, set Chrome's policies, force its own always-on VPN, block its own removal and install its own updates.
 - A release build can only be removed through an unlock (Home > Turn Anchor off) or a factory reset from recovery mode, which wipes the phone.
 - Android treats the phone as managed and may show a notice saying so. You can't add a work profile, and apps that check for management, such as some banking and company apps, may behave differently.
-- There's no account and no Anchor server. Your position never leaves the phone. Anchor only goes online for DNS lookups (Cloudflare for Families) and to download the adult-site list and its own updates, both from GitHub.
+- There's no account and no Anchor server. Your position never leaves the phone. Anchor only goes online for DNS lookups (Cloudflare, or the network's own DNS when that's blocked) and to download the adult-site list and its own updates, both from GitHub.
 
 Try a debug build first. adb keeps working there and can remove it.
 
@@ -51,7 +51,8 @@ The setup wizard starts from one of four presets. Each one adds to the one above
 
 - Adult content and bypass tools (proxies, Tor, translation proxies) are always blocked. Social feeds, short videos, video and streaming, gambling and dating can each be switched on.
 - You can block your own sites, including paths like `youtube.com/shorts`, and add sites to an "Always allowed" list when something is blocked by mistake.
-- Known adult sites come from the [HaGeZi NSFW list](https://github.com/hagezi/dns-blocklists), refreshed weekly. Cloudflare for Families is the upstream DNS.
+- Known adult sites come from the [HaGeZi NSFW list](https://github.com/hagezi/dns-blocklists), refreshed weekly. Sites on it that belong to a category, such as Tinder under Dating, are only blocked while that category is on.
+- Cloudflare for Families is the upstream DNS. It also blocks malware and some piracy and archive sites. Sites on your "Always allowed" list are looked up without its filtering.
 
 ## Places
 
@@ -80,6 +81,8 @@ Brave gets the same policies. It's built on the same code, but check `brave://po
 - On by default. It runs on the phone as an always-on VPN that only handles DNS lookups, so blocking works in every app.
 - It forces SafeSearch on Google, Bing and DuckDuckGo, and YouTube restricted mode, in every app.
 - It catches apps that try to use public resolvers such as Google, Cloudflare, Quad9, NextDNS or AdGuard directly.
+- On networks that block outside DNS, like some gym, hotel and office Wi-Fi, Anchor uses the network's own DNS servers. Everything on Anchor's lists stays blocked.
+- Anchor tests its own tunnel when the screen turns on and every few minutes. If it's stuck, Anchor rebuilds it. If that doesn't help, it closes the tunnel, so you're online without the filter rather than not at all.
 - If you use AdGuard, turn Anchor's filter off. Anchor then frees the VPN slot for the AdGuard app, and can lock Private DNS to your own hostname (`xxxxxxxx.d.adguard-dns.com`) so it can't be switched off.
 
 ## Rules
@@ -123,6 +126,7 @@ Categories live in [`categories.txt`](app/src/main/assets/categories.txt). The f
 
 - Factory reset from recovery mode can't be blocked. It is the way out if something breaks.
 - Shorts and Reels inside the YouTube and Instagram apps can't be blocked. Hide those apps instead.
-- If Anchor crashes, sites aren't filtered until it's running again, which takes up to about 10 minutes.
+- If Anchor crashes or has to close its tunnel, sites aren't filtered until it's running again, which takes up to about 10 minutes.
+- On a network where Anchor has to use the network's own DNS, adult sites that only Cloudflare knows about aren't blocked.
 - A page or video that's already open when you leave a place can keep playing until it loads something new.
 - Freeze apps can stop app updates too.

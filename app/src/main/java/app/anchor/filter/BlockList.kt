@@ -7,6 +7,7 @@ import app.anchor.data.Store
 
 object BlockList {
     @Volatile private var dnsDomains: Set<String> = emptySet()
+    @Volatile private var switchedOff: Set<String> = emptySet()
     @Volatile private var allowed: Set<String> = emptySet()
     @Volatile private var allowedHere: Set<String> = emptySet()
     @Volatile private var chromeBlock: List<String> = emptyList()
@@ -17,6 +18,7 @@ object BlockList {
         val user = Store.stringSet(ctx, Store.USER_SITES)
         // Paths are encrypted on the wire, so entries like youtube.com/shorts only work in Chrome.
         dnsDomains = (categories.flatMap { it.domains } + user).filter { '/' !in it }.toHashSet()
+        switchedOff = (Categories.all(ctx) - categories.toSet()).flatMap { it.domains }.toHashSet()
         chromeBlock = (categories.flatMap { it.domains + it.chromeOnly } + user).distinct()
         allowedHere = Places.sitesAllowedNow(ctx)
         allowed = Store.stringSet(ctx, Store.ALLOWED) + allowedHere
@@ -33,8 +35,11 @@ object BlockList {
     fun isBlocked(host: String): Boolean {
         val h = host.lowercase().trimEnd('.')
         if (matches(h, allowed)) return false
-        return matches(h, dnsDomains) || matches(h, downloaded ?: emptySet())
+        return matches(h, dnsDomains) || isListed(h)
     }
+
+    /** On the user's own list of allowed sites, or allowed by a place right now. */
+    fun isAllowed(host: String) = matches(host.lowercase().trimEnd('.'), allowed)
 
     /** Allowed because of where the phone is, so that can end at any moment. */
     fun isAllowedHere(host: String) = matches(host.lowercase().trimEnd('.'), allowedHere)
@@ -43,8 +48,11 @@ object BlockList {
     fun isBlockedElsewhere(ctx: Context, entry: String): Boolean {
         val host = entry.substringBefore('/')
         if (matches(host, Store.stringSet(ctx, Store.ALLOWED))) return false
-        return entry in chromeBlock || matches(host, chromeBlock.toHashSet()) || matches(host, downloaded ?: emptySet())
+        return entry in chromeBlock || matches(host, chromeBlock.toHashSet()) || isListed(host)
     }
+
+    /** The downloaded list has dating sites too, but those follow their own category. */
+    private fun isListed(host: String) = matches(host, downloaded ?: emptySet()) && !matches(host, switchedOff)
 
     private fun matches(host: String, domains: Set<String>): Boolean {
         if (domains.isEmpty()) return false

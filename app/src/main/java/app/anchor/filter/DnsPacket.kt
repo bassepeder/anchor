@@ -14,6 +14,7 @@ class DnsQuery(
 object DnsPacket {
     const val TYPE_A = 1
     private const val TYPE_OPT = 41
+    private const val REFUSED = 5
 
     fun parse(p: ByteArray, length: Int): DnsQuery? {
         if (length < 20) return null
@@ -27,6 +28,10 @@ object DnsPacket {
         if (dstPort != 53) return null
         return DnsQuery(p.copyOfRange(12, 16), p.copyOfRange(16, 20), srcPort, dstPort, p.copyOfRange(ihl + 8, total))
     }
+
+    /** False for refusals too, since another server may still answer. */
+    fun isAnswerTo(query: ByteArray, r: ByteArray): Boolean =
+        r.size >= 12 && r[0] == query[0] && r[1] == query[1] && (r[2].toInt() and 0x80) != 0 && (r[3].toInt() and 0x0F) != REFUSED
 
     fun questionName(dns: ByteArray): String? {
         val sb = StringBuilder()

@@ -14,7 +14,8 @@ object SafeSearch {
     )
 
     fun target(host: String, youtubeStrict: Boolean): String? = when {
-        GOOGLE.matches(host) -> "forcesafesearch.google.com"
+        // google.ai isn't a search engine, and doesn't work at the SafeSearch address.
+        GOOGLE.matches(host) && !host.endsWith("google.ai") -> "forcesafesearch.google.com"
         host == "bing.com" || host == "www.bing.com" -> "strict.bing.com"
         host == "duckduckgo.com" || host == "www.duckduckgo.com" -> "safe.duckduckgo.com"
         host in YOUTUBE -> if (youtubeStrict) "restrict.youtube.com" else "restrictmoderate.youtube.com"

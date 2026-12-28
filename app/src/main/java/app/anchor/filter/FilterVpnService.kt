@@ -5,8 +5,11 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.VpnService
+import android.os.Handler
 import android.os.IBinder
+import android.os.Looper
 import android.os.ParcelFileDescriptor
+import android.util.Log
 import androidx.core.content.ContextCompat
 import app.anchor.data.Rules
 import app.anchor.protection.PlaceWatcher
@@ -19,8 +22,11 @@ import java.io.IOException
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
-import java.util.concurrent.Executors
+import java.net.InetSocketAddress
+import java.util.concurrent.LinkedBlockingQueue
 import java.util.concurrent.RejectedExecutionException
+import java.util.concurrent.ThreadPoolExecutor
+import java.util.concurrent.TimeUnit
 import kotlin.concurrent.thread
 
 /**
@@ -29,10 +35,16 @@ import kotlin.concurrent.thread
  * can't hard-code their way around the filter.
  */
 class FilterVpnService : VpnService() {
-    private var tun: ParcelFileDescriptor? = null
+    @Volatile private var tun: ParcelFileDescriptor? = null
     private var reader: Thread? = null
     private var updater: Thread? = null
-    private val pool = Executors.newFixedThreadPool(8)
+    private var checking = false
+    private val handler = Handler(Looper.getMainLooper())
+    private val pool = ThreadPoolExecutor(WORKERS, WORKERS, 30, TimeUnit.SECONDS, LinkedBlockingQueue())
+        .apply { allowCoreThreadTimeOut(true) }
+    private lateinit var networkDns: NetworkDns
+    private lateinit var familyDns: Upstream
+    private lateinit var plainDns: Upstream
     private lateinit var filter: DnsFilter
     private lateinit var places: PlaceWatcher
 
@@ -40,11 +52,24 @@ class FilterVpnService : VpnService() {
         override fun onReceive(context: Context, intent: Intent) = Policies.syncApps(context)
     }
 
+    private val screenOn = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) = checkTunnel()
+    }
+
     override fun onCreate() {
         super.onCreate()
-        filter = DnsFilter(applicationContext, ::forward)
+        networkDns = NetworkDns(applicationContext) {
+            familyDns.reset()
+            plainDns.reset()
+        }
+        familyDns = Upstream(FAMILY_DNS, { networkDns.servers }, protect = ::protect)
+        plainDns = Upstream(PLAIN_DNS, { networkDns.servers }, protect = ::protect)
+        networkDns.start()
+        filter = DnsFilter(applicationContext) { query, filtered -> (if (filtered) familyDns else plainDns).ask(query) }
         val intentFilter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
         ContextCompat.registerReceiver(this, packageAdded, intentFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
+        val screenFilter = IntentFilter(Intent.ACTION_SCREEN_ON)
+        ContextCompat.registerReceiver(this, screenOn, screenFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         updater = thread(name = "anchor-lists", isDaemon = true) { updateLoop() }
         places = PlaceWatcher(applicationContext).apply { start() }
         Watchdog.arm(this)
@@ -58,7 +83,7 @@ class FilterVpnService : VpnService() {
         }
         BlockList.reload(this)
         places.refresh()
-        if (tun == null) establish()
+        if (tun == null) establish() else checkTunnel()
         return START_STICKY
     }
 
@@ -78,6 +103,8 @@ class FilterVpnService : VpnService() {
             .addDnsServer(FAKE_DNS)
             .addRoute(FAKE_DNS, 32)
             .setBlocking(true)
+            // Otherwise Wi-Fi counts as mobile data, and backups and app updates wait for a Wi-Fi that never comes.
+            .setMetered(false)
         HIJACKED_RESOLVERS.forEach { (ip, prefix) -> builder.addRoute(ip, prefix) }
         val pfd = builder.establish() ?: return
         tun = pfd
@@ -93,44 +120,97 @@ class FilterVpnService : VpnService() {
             val n = try {
                 input.read(buf)
             } catch (e: IOException) {
-                break
+                -1
             }
-            if (n <= 0) continue
+            if (n < 0) break
             val query = DnsPacket.parse(buf, n) ?: continue
+            if (DnsPacket.questionName(query.dns) == SELF_CHECK) {
+                // Not left to the workers, which can all be waiting for a bad network while the tunnel is fine.
+                reply(query, DnsPacket.nxdomain(query.dns), output)
+                continue
+            }
             try {
                 pool.execute { handle(query, output) }
             } catch (e: RejectedExecutionException) {
                 break
             }
         }
+        // Does nothing when the tunnel was closed on purpose.
+        handler.post { if (tun === pfd) checkTunnel() }
+    }
+
+    /**
+     * A tunnel that doesn't answer takes the whole phone offline, and Android doesn't notice. So it's
+     * tested, rebuilt if it's stuck, and given up if that doesn't help: better unfiltered than no network.
+     * The next start or [Watchdog] tries again.
+     */
+    private fun checkTunnel(rebuilt: Boolean = false) {
+        val pfd = tun
+        if (pfd == null || checking) return
+        checking = true
+        thread(name = "anchor-check", isDaemon = true) {
+            val ok = tunnelAnswers()
+            handler.post {
+                checking = false
+                if (ok || tun !== pfd) return@post
+                Log.w("Anchor", if (rebuilt) "The tunnel still doesn't answer, closing it" else "The tunnel doesn't answer, rebuilding it")
+                if (rebuilt) {
+                    shutdown()
+                } else {
+                    rebuild()
+                    checkTunnel(rebuilt = true)
+                }
+            }
+        }
+    }
+
+    /**
+     * Opens the new tunnel before closing the old one. The other way around, the new one gets the old one's
+     * name, and Android takes it for the same tunnel and never sets up its routes.
+     */
+    private fun rebuild() {
+        val old = tun
+        reader?.interrupt()
+        tun = null
+        running = false
+        establish()
+        close(old)
+    }
+
+    /** Answered by [readLoop] itself, so this works without a network and nothing leaves the phone. */
+    private fun tunnelAnswers(): Boolean {
+        val query = DnsPacket.query(SELF_CHECK, DnsPacket.TYPE_A)
+        repeat(3) {
+            try {
+                DatagramSocket().use { socket ->
+                    socket.soTimeout = 1_000
+                    socket.connect(InetAddress.getByName(FAKE_DNS), 53)
+                    socket.send(DatagramPacket(query, query.size))
+                    val reply = DatagramPacket(ByteArray(512), 512)
+                    socket.receive(reply)
+                    if (DnsPacket.isAnswerTo(query, reply.data.copyOf(reply.length))) return true
+                }
+            } catch (_: IOException) {
+            }
+        }
+        return false
     }
 
     private fun handle(query: DnsQuery, out: FileOutputStream) {
-        val answer = filter.answer(query.dns) ?: return
+        try {
+            reply(query, filter.answer(query.dns) ?: return, out)
+        } catch (e: RuntimeException) {
+            // One odd packet must not take the filter down with it.
+            Log.w("Anchor", "Couldn't answer a lookup", e)
+        }
+    }
+
+    private fun reply(query: DnsQuery, answer: ByteArray, out: FileOutputStream) {
         val packet = DnsPacket.reply(query, answer)
         try {
             synchronized(out) { out.write(packet) }
         } catch (_: IOException) {
         }
-    }
-
-    private fun forward(dns: ByteArray): ByteArray? {
-        for (server in UPSTREAMS) {
-            try {
-                DatagramSocket().use { socket ->
-                    // Without protect() our own lookup would be routed back into the tunnel.
-                    protect(socket)
-                    socket.soTimeout = 4000
-                    socket.send(DatagramPacket(dns, dns.size, InetAddress.getByName(server), 53))
-                    val buf = ByteArray(4096)
-                    val response = DatagramPacket(buf, buf.size)
-                    socket.receive(response)
-                    return buf.copyOf(response.length)
-                }
-            } catch (_: IOException) {
-            }
-        }
-        return null
     }
 
     private fun updateLoop() {
@@ -151,11 +231,15 @@ class FilterVpnService : VpnService() {
         running = false
         reader?.interrupt()
         reader = null
+        close(tun)
+        tun = null
+    }
+
+    private fun close(tunnel: ParcelFileDescriptor?) {
         try {
-            tun?.close()
+            tunnel?.close()
         } catch (_: IOException) {
         }
-        tun = null
     }
 
     override fun onRevoke() {
@@ -165,7 +249,9 @@ class FilterVpnService : VpnService() {
 
     override fun onDestroy() {
         places.stop()
+        networkDns.stop()
         unregisterReceiver(packageAdded)
+        unregisterReceiver(screenOn)
         updater?.interrupt()
         shutdown()
         pool.shutdownNow()
@@ -178,8 +264,16 @@ class FilterVpnService : VpnService() {
         private const val TUN_V6 = "fd00:a9c4:7e11::1"
         private const val FAKE_DNS = "10.111.222.2"
 
+        private const val WORKERS = 32
+        private const val SELF_CHECK = "check.anchor.invalid"
+
         // Cloudflare for Families: blocks adult content we haven't listed.
-        private val UPSTREAMS = listOf("1.1.1.3", "1.0.0.3")
+        private val FAMILY_DNS = servers("1.1.1.3", "1.0.0.3")
+
+        // The same without the blocking, or a site it blocks could never be allowed.
+        private val PLAIN_DNS = servers("1.1.1.1", "1.0.0.1")
+
+        private fun servers(vararg ips: String) = ips.map { InetSocketAddress(it, 53) }
 
         private val HIJACKED_RESOLVERS = listOf(
             "8.8.8.8" to 32, "8.8.4.4" to 32,

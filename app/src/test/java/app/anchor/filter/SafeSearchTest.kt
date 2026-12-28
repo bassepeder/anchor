@@ -19,6 +19,8 @@ class SafeSearchTest {
         assertNull(target("mail.google.com"))
         assertNull(target("notgoogle.com"))
         assertNull(target("google.example.org"))
+        assertNull(target("google.ai"))
+        assertNull(target("www.google.ai"))
     }
 
     @Test

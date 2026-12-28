@@ -19,8 +19,8 @@ class Watchdog : BroadcastReceiver() {
             alarms(context).cancel(pendingIntent(context))
             return
         }
-        if (FilterVpnService.running) return
-        Policies.applyAll(context)
+        if (!FilterVpnService.running) Policies.applyAll(context)
+        // When it's already running, this has it check that its tunnel still answers.
         FilterVpnService.start(context)
     }
 
