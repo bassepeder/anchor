@@ -75,7 +75,7 @@ fun PlacesScreen(version: Int, refresh: () -> Unit) {
         items(places, key = { it.id }) { place ->
             PlaceCard(place, place.id in here, canLoosen, refresh) { confirm = it }
         }
-        item { AddCard(canLocate, locationOn, refresh) }
+        item { AddCard(places, canLocate, locationOn, refresh) }
     }
     ConfirmDialog(confirm) { confirm = null }
 }
@@ -196,15 +196,30 @@ private fun PlaceCard(
 }
 
 @Composable
-private fun AddCard(canLocate: Boolean, locationOn: Boolean, refresh: () -> Unit) {
+private fun AddCard(places: List<Place>, canLocate: Boolean, locationOn: Boolean, refresh: () -> Unit) {
     val ctx = LocalContext.current
     val scope = rememberCoroutineScope()
     var name by remember { mutableStateOf("") }
     var locating by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    var choosing by remember { mutableStateOf(false) }
+
+    fun add(latitude: Double, longitude: Double, radius: Int) {
+        Control.addPlace(ctx, name.trim(), latitude, longitude, radius)
+        name = ""
+        refresh()
+    }
+
+    if (choosing) {
+        val start = places.lastOrNull()?.let { MapCamera.at(it.latitude, it.longitude, zoom = 15.0) } ?: NORTHERN_EUROPE
+        MapPicker(name.trim(), start, onDismiss = { choosing = false }) { latitude, longitude, radius ->
+            choosing = false
+            add(latitude, longitude, radius)
+        }
+    }
 
     AnchorCard("Add a place") {
-        Muted("Saves the spot you're standing on. It never needs an unlock, so you can do it whenever you're there.")
+        Muted("Name it, then find it on the map or save the spot you're standing on. Adding a place never needs an unlock.")
         OutlinedTextField(
             value = name,
             onValueChange = { name = it },
@@ -213,7 +228,8 @@ private fun AddCard(canLocate: Boolean, locationOn: Boolean, refresh: () -> Unit
             singleLine = true,
             placeholder = { Text("Gym") },
         )
-        Button(
+        Button(enabled = name.isNotBlank() && !locating, onClick = { choosing = true }) { Text("Choose on map") }
+        OutlinedButton(
             enabled = name.isNotBlank() && canLocate && locationOn && !locating,
             onClick = {
                 locating = true
@@ -224,17 +240,18 @@ private fun AddCard(canLocate: Boolean, locationOn: Boolean, refresh: () -> Unit
                     if (position == null) {
                         failed = true
                     } else {
-                        Control.addPlace(ctx, name.trim(), position.latitude, position.longitude, Places.DEFAULT_RADIUS)
-                        name = ""
-                        refresh()
+                        add(position.latitude, position.longitude, Places.DEFAULT_RADIUS)
                     }
                 }
             },
         ) { Text(if (locating) "Finding your position…" else "Save this spot") }
         when {
-            !canLocate -> Muted("Allow location above first.")
+            !canLocate -> Muted("Saving the spot you're at needs location. Allow it above first.")
             !locationOn -> Muted("Turn on location to save the spot you're at.")
             failed -> Muted("Couldn't get a precise position. Try again closer to a window.")
         }
     }
 }
+
+/** Where the map starts when there is no place yet. It doesn't use the phone's position, since loading that area would give it away. */
+private val NORTHERN_EUROPE = MapCamera.at(latitude = 60.0, longitude = 12.0, zoom = 4.0)
