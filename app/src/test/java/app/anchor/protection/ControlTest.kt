@@ -4,6 +4,7 @@ import app.anchor.FakeClock
 import app.anchor.appContext
 import app.anchor.data.Categories
 import app.anchor.data.Category
+import app.anchor.data.Places
 import app.anchor.data.Rules
 import app.anchor.data.Store
 import app.anchor.filter.BlockList
@@ -33,6 +34,7 @@ class ControlTest {
     @After
     fun tearDown() {
         Unlock.clock = System::currentTimeMillis
+        Places.here = emptySet()
     }
 
     private fun openUnlock() {
@@ -163,6 +165,63 @@ class ControlTest {
         openUnlock()
         assertTrue(Control.setPrivateDnsHost(ctx, null))
         assertNull(Rules.privateDnsHost(ctx))
+    }
+
+    private fun gym() = Control.addPlace(ctx, "Gym", 59.9139, 10.7522, radius = 150).id
+    private fun sitesAt(id: String) = Places.get(ctx, id)!!.sites
+
+    @Test
+    fun `saving a place is free, allowing a site there needs an unlock`() {
+        val gym = gym()
+        assertFalse(Control.allowSiteAt(ctx, gym, "youtube.com"))
+        assertTrue(sitesAt(gym).isEmpty())
+
+        openUnlock()
+        assertTrue(Control.allowSiteAt(ctx, gym, "youtube.com"))
+        assertEquals(setOf("youtube.com"), sitesAt(gym))
+    }
+
+    @Test
+    fun `removing a site from a place is instant and blocks it right away`() {
+        Control.addSite(ctx, "youtube.com")
+        val gym = gym()
+        openUnlock()
+        Control.allowSiteAt(ctx, gym, "youtube.com")
+        Unlock.lock(ctx)
+        Places.here = setOf(gym)
+        BlockList.reload(ctx)
+        assertFalse(BlockList.isBlocked("www.youtube.com"))
+
+        Control.unallowSiteAt(ctx, gym, "youtube.com")
+        assertTrue(BlockList.isBlocked("www.youtube.com"))
+    }
+
+    @Test
+    fun `removing a place is instant and blocks its sites right away`() {
+        Control.addSite(ctx, "youtube.com")
+        val gym = gym()
+        openUnlock()
+        Control.allowSiteAt(ctx, gym, "youtube.com")
+        Unlock.lock(ctx)
+        Places.here = setOf(gym)
+        BlockList.reload(ctx)
+
+        Control.removePlace(ctx, gym)
+        assertTrue(BlockList.isBlocked("www.youtube.com"))
+        assertTrue(Places.all(ctx).isEmpty())
+    }
+
+    @Test
+    fun `enlarging a place with sites needs an unlock, shrinking it doesn't`() {
+        val gym = gym()
+        assertTrue(Control.setPlaceRadius(ctx, gym, 250))
+        openUnlock()
+        Control.allowSiteAt(ctx, gym, "youtube.com")
+        Unlock.lock(ctx)
+
+        assertFalse(Control.setPlaceRadius(ctx, gym, 500))
+        assertTrue(Control.setPlaceRadius(ctx, gym, 100))
+        assertEquals(100, Places.get(ctx, gym)!!.radius)
     }
 
     @Test

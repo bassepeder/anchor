@@ -7,6 +7,7 @@
 <p align="center">
   <img src="docs/screenshots/home.png" width="200" alt="Home">
   <img src="docs/screenshots/sites.png" width="200" alt="Sites">
+  <img src="docs/screenshots/places.png" width="200" alt="Places">
   <img src="docs/screenshots/rules.png" width="200" alt="Rules">
   <img src="docs/screenshots/home-dark.png" width="200" alt="Home in dark mode">
 </p>
@@ -24,7 +25,7 @@ Device owner is the highest management role Android has. It was built for compan
 - Device owner lets Anchor lock settings, hide apps, set Chrome's policies, force its own always-on VPN, block its own removal and install its own updates.
 - A release build can only be removed through an unlock (Home > Turn Anchor off) or a factory reset from recovery mode, which wipes the phone.
 - Android treats the phone as managed and may show a notice saying so. You can't add a work profile, and apps that check for management, such as some banking and company apps, may behave differently.
-- There's no account and no Anchor server. It only goes online for DNS lookups (Cloudflare for Families) and to download the adult-site list and its own updates, both from GitHub.
+- There's no account and no Anchor server. Your position never leaves the phone. Anchor only goes online for DNS lookups (Cloudflare for Families) and to download the adult-site list and its own updates, both from GitHub.
 
 Try a debug build first. adb keeps working there and can remove it.
 
@@ -52,15 +53,27 @@ The setup wizard starts from one of four presets. Each one adds to the one above
 - You can block your own sites, including paths like `youtube.com/shorts`, and add sites to an "Always allowed" list when something is blocked by mistake.
 - Known adult sites come from the [HaGeZi NSFW list](https://github.com/hagezi/dns-blocklists), refreshed weekly. Cloudflare for Families is the upstream DNS.
 
+## Places
+
+A place allows a few blocked sites while you're there, such as YouTube at the gym. Block the site under Sites, save the spot under Places when you're standing on it, then allow the site there.
+
+- It only works while location is on. Anchor never turns it on or asks you to. Leave it off, turn it on when you arrive, and Anchor finds your position by itself, also when it's closed.
+- Turning location off blocks the sites again right away. Leaving with location still on does too, usually within a couple of minutes.
+- With no recent, precise position, or one from a mock location app, the sites stay blocked. The same goes after a restart.
+- Saving a place is free. Allowing a site there, or making a place with sites bigger, needs an unlock. Removing a site or a place is instant.
+- Places need Anchor's DNS filter, and location set to **Allow all the time** with precise location on.
+
 ## Apps
 
 - Any app can be hidden with one tap. Hidden apps stay installed and keep their data.
-- Every browser except Chrome is hidden, including ones installed later. So are apps in the categories you've switched on.
+- Every browser except Chrome and Brave is hidden, including ones installed later. So are apps in the categories you've switched on.
 - The phone, SMS, home screen and Settings apps can't be hidden.
 
-## Chrome
+## Chrome and Brave
 
 Chrome is locked down with managed policies: the blocklists, no incognito, no secure DNS of its own, SafeSearch, YouTube restricted mode, Google's adult-site filter and no article feed. You can check them on the phone at `chrome://policy`.
+
+Brave gets the same policies. It's built on the same code, but check `brave://policy` to see that it follows them. If it doesn't, only the DNS filter works there: whole sites are blocked, but not paths like `youtube.com/shorts`, and private tabs stay available.
 
 ## DNS filter
 
@@ -96,6 +109,7 @@ Before moving to a release build, check on the debug build that:
 
 - Blocked sites fail in Chrome and in other apps, and `chrome://policy` lists the policies.
 - Google image search is SafeSearch-filtered in the Google app too.
+- A place allows its sites when you turn location on there, and blocks them when you turn it off.
 - Samsung Internet is hidden, and a newly installed browser gets hidden.
 - Banking apps work with the filter on.
 - The adult-site list downloads (Sites tab), and the unlock flow works.
@@ -109,5 +123,6 @@ Categories live in [`categories.txt`](app/src/main/assets/categories.txt). The f
 
 - Factory reset from recovery mode can't be blocked. It is the way out if something breaks.
 - Shorts and Reels inside the YouTube and Instagram apps can't be blocked. Hide those apps instead.
-- With the DNS filter on, the phone has no internet while the filter isn't running.
+- If Anchor crashes, sites aren't filtered until it's running again, which takes up to about 10 minutes.
+- A page or video that's already open when you leave a place can keep playing until it loads something new.
 - Freeze apps can stop app updates too.

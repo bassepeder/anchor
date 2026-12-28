@@ -6,6 +6,7 @@ import android.util.Log
 import app.anchor.data.Rules
 import app.anchor.filter.BlockList
 
+/** Managed policies for every browser in [Policies.BROWSERS]. */
 object ChromePolicy {
     fun apply(ctx: Context) {
         if (!Policies.isEnforcing(ctx)) return
@@ -20,10 +21,12 @@ object ChromePolicy {
             putInt("SafeSitesFilterBehavior", 1)             // 1 = Google's adult-content filter on every site
             putBoolean("NTPContentSuggestionsEnabled", false) // no article feed on the new tab page
         }
-        try {
-            Policies.dpm(ctx).setApplicationRestrictions(Policies.admin(ctx), Policies.CHROME, policy)
-        } catch (e: Exception) {
-            Log.w("Anchor", "Failed to set Chrome policy", e)
+        for (pkg in Policies.BROWSERS) {
+            try {
+                Policies.dpm(ctx).setApplicationRestrictions(Policies.admin(ctx), pkg, policy)
+            } catch (e: Exception) {
+                Log.w("Anchor", "Failed to set the policy for $pkg", e)
+            }
         }
     }
 }

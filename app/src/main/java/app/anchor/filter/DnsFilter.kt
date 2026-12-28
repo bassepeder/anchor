@@ -16,6 +16,12 @@ class DnsFilter(private val ctx: Context, private val forward: (ByteArray) -> By
             Stats.recordBlock(ctx)
             return DnsPacket.nxdomain(query)
         }
+        // Phones and browsers remember answers, and would keep reaching the site after it's blocked again.
+        return if (BlockList.isAllowedHere(name)) allow(name, query)?.let { DnsPacket.capTtl(it, PLACE_TTL_S) }
+        else allow(name, query)
+    }
+
+    private fun allow(name: String, query: ByteArray): ByteArray? {
         val target = SafeSearch.target(name, Rules.youtubeStrict(ctx)) ?: return forward(query)
         // Only IPv4 is rewritten. An empty answer for IPv6 (and HTTPS records) makes apps use it.
         if (DnsPacket.questionType(query) != DnsPacket.TYPE_A) return DnsPacket.noData(query)
@@ -31,5 +37,9 @@ class DnsFilter(private val ctx: Context, private val forward: (ByteArray) -> By
         if (ips.isEmpty()) return null
         cache[host] = Cached(ips, now + 10 * 60_000)
         return ips
+    }
+
+    companion object {
+        const val PLACE_TTL_S = 5
     }
 }

@@ -212,7 +212,7 @@ private fun ProtectionCard(data: HomeData) {
                     ?: "Anchor's DNS filter off. Only Chrome is filtered by Anchor",
             )
         }
-        StatusLine(true, "${data.categoriesOn} categories blocked in Chrome, other browsers hidden")
+        StatusLine(true, "${data.categoriesOn} categories blocked in Chrome and Brave, other browsers hidden")
         if (!BuildConfig.STRICT) {
             Muted("Debug build: adb, safe mode and sideloading still work, and hours between restarts count as minutes.")
         }
@@ -312,7 +312,7 @@ private fun ActivateCard(onClick: () -> Unit) {
         Text(
             "• Blocks adult content and your chosen categories, in Chrome and every app\n" +
                 "• Forces SafeSearch and turns off incognito\n" +
-                "• Hides every other browser and the apps you picked\n" +
+                "• Hides every browser except Chrome and Brave, and the apps you picked\n" +
                 "• Locks VPN, private DNS, date and time, extra users and factory reset" +
                 when {
                     !BuildConfig.STRICT -> ""

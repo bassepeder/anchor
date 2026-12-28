@@ -1,5 +1,6 @@
 package app.anchor
 
+import android.Manifest
 import android.app.admin.DevicePolicyManager
 import android.content.ComponentName
 import android.content.Context
@@ -10,7 +11,9 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.core.content.edit
+import app.anchor.data.Places
 import app.anchor.data.Store
+import app.anchor.filter.BlockList
 import app.anchor.ui.AnchorApp
 import app.anchor.ui.onboarding.OnboardingWizard
 import app.anchor.ui.theme.AnchorTheme
@@ -78,6 +81,8 @@ class ScreenshotTest {
         capture("home")
         click("Sites")
         capture("sites")
+        click("Places")
+        capture("places")
         click("Rules")
         capture("rules")
     }
@@ -100,8 +105,16 @@ class ScreenshotTest {
             putInt("list_size", 98_213)
             putLong("list_updated_at", now - 2 * 86_400_000L)
             putStringSet(Store.HIDDEN, setOf("a", "b", "c", "d", "e", "f"))
-            putStringSet(Store.USER_SITES, setOf("news.ycombinator.com", "linkedin.com/feed"))
+            putStringSet(Store.USER_SITES, setOf("news.ycombinator.com", "linkedin.com/feed", "youtube.com"))
         }
+        val gym = Places.add(ctx, "Gym", 59.9139, 10.7522, Places.DEFAULT_RADIUS)
+        Places.update(ctx, gym.with(sites = setOf("youtube.com")))
+        Places.here = setOf(gym.id)
+        BlockList.reload(ctx)
+        shadowOf(RuntimeEnvironment.getApplication()).grantPermissions(
+            Manifest.permission.ACCESS_FINE_LOCATION,
+            Manifest.permission.ACCESS_BACKGROUND_LOCATION,
+        )
         ctx.getSharedPreferences("stats", Context.MODE_PRIVATE).edit(commit = true) {
             putString("day", LocalDate.now().toString())
             putInt("today", 37)

@@ -13,6 +13,7 @@ class DnsQuery(
 
 object DnsPacket {
     const val TYPE_A = 1
+    private const val TYPE_OPT = 41
 
     fun parse(p: ByteArray, length: Int): DnsQuery? {
         if (length < 20) return null
@@ -93,22 +94,40 @@ object DnsPacket {
 
     fun aRecords(r: ByteArray): List<ByteArray> {
         if (r.size < 12) return emptyList()
-        val questions = u16(r, 4)
-        val answers = u16(r, 6)
-        var i = 12
-        repeat(questions) { i = skipName(r, i) + 4 }
         val out = mutableListOf<ByteArray>()
-        repeat(answers) {
-            i = skipName(r, i)
-            if (i + 10 > r.size) return out
-            val type = u16(r, i)
-            val len = u16(r, i + 8)
-            val data = i + 10
-            if (data + len > r.size) return out
-            if (type == TYPE_A && len == 4) out += r.copyOfRange(data, data + 4)
-            i = data + len
+        forEachRecord(r, count = u16(r, 6)) { type, header, len ->
+            if (type == TYPE_A && len == 4) out += r.copyOfRange(header + 10, header + 14)
         }
         return out
+    }
+
+    /** Lowers how long every record in [r] may be remembered to at most [seconds]. */
+    fun capTtl(r: ByteArray, seconds: Int): ByteArray {
+        if (r.size < 12) return r
+        val out = r.copyOf()
+        forEachRecord(r, count = u16(r, 6) + u16(r, 8) + u16(r, 10)) { type, header, _ ->
+            val ttl = (u16(r, header + 4).toLong() shl 16) or u16(r, header + 6).toLong()
+            // OPT isn't a real record and keeps flags where the TTL would be.
+            if (type != TYPE_OPT && ttl > seconds) {
+                put16(out, header + 4, seconds ushr 16)
+                put16(out, header + 6, seconds and 0xFFFF)
+            }
+        }
+        return out
+    }
+
+    /** Visits up to [count] records after the questions. [visit] gets the type, where the type starts, and the data length. */
+    private inline fun forEachRecord(r: ByteArray, count: Int, visit: (type: Int, header: Int, len: Int) -> Unit) {
+        var i = 12
+        repeat(u16(r, 4)) { i = skipName(r, i) + 4 }
+        repeat(count) {
+            i = skipName(r, i)
+            if (i + 10 > r.size) return
+            val len = u16(r, i + 8)
+            if (i + 10 + len > r.size) return
+            visit(u16(r, i), i, len)
+            i += 10 + len
+        }
     }
 
     fun reply(q: DnsQuery, payload: ByteArray): ByteArray {

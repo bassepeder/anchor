@@ -2,7 +2,9 @@ package app.anchor.filter
 
 import app.anchor.appContext
 import app.anchor.data.Categories
+import app.anchor.data.Places
 import app.anchor.data.Store
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -18,6 +20,11 @@ class BlockListTest {
 
     @Before
     fun setUp() = BlockList.reload(ctx)
+
+    @After
+    fun tearDown() {
+        Places.here = emptySet()
+    }
 
     private fun userSites(vararg entries: String) {
         Store.addTo(ctx, Store.USER_SITES, entries.toList())
@@ -83,6 +90,34 @@ class BlockListTest {
         assertFalse(BlockList.isBlocked("api.docs.example.com"))
         assertTrue(BlockList.isBlocked("www.example.com"))
         assertEquals(listOf("docs.example.com"), BlockList.chromeAllowlist())
+    }
+
+    @Test
+    fun `a place only allows its own sites, and only while you're there`() {
+        userSites("youtube.com", "example.com")
+        val gym = Places.add(ctx, "Gym", 59.9139, 10.7522, 150)
+        Places.update(ctx, gym.with(sites = setOf("youtube.com")))
+        BlockList.reload(ctx)
+        assertTrue(BlockList.isBlocked("www.youtube.com"))
+
+        Places.here = setOf(gym.id)
+        BlockList.reload(ctx)
+        assertFalse(BlockList.isBlocked("www.youtube.com"))
+        assertTrue(BlockList.isBlocked("example.com"))
+        assertEquals(listOf("youtube.com"), BlockList.chromeAllowlist())
+        // Shorts keep their own, more specific entry.
+        assertTrue("youtube.com/shorts" in BlockList.chromeBlocklist())
+    }
+
+    @Test
+    fun `blocked elsewhere ignores places but not the always-allowed list`() {
+        userSites("youtube.com")
+        assertTrue(BlockList.isBlockedElsewhere(ctx, "youtube.com"))
+        assertTrue(BlockList.isBlockedElsewhere(ctx, "m.youtube.com"))
+        assertTrue(BlockList.isBlockedElsewhere(ctx, "facebook.com/reel"))
+        assertFalse(BlockList.isBlockedElsewhere(ctx, "example.com"))
+        Store.addTo(ctx, Store.ALLOWED, "youtube.com")
+        assertFalse(BlockList.isBlockedElsewhere(ctx, "youtube.com"))
     }
 
     @Test

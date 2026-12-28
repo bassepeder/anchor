@@ -21,6 +21,10 @@ import kotlin.concurrent.thread
 
 object Policies {
     const val CHROME = "com.android.chrome"
+    const val BRAVE = "com.brave.browser"
+
+    /** Browsers that may stay visible. Both are Chromium, so they take the same managed policies. */
+    val BROWSERS = listOf(CHROME, BRAVE)
     private const val TAG = "Anchor"
 
     fun admin(ctx: Context) = ComponentName(ctx, AdminReceiver::class.java)
@@ -99,14 +103,16 @@ object Policies {
         }
     }
 
+    private fun autoHidden(ctx: Context) = Store.stringSet(ctx, Store.AUTO_HIDDEN) - BROWSERS
+
     fun desiredHidden(ctx: Context): Set<String> =
-        Store.stringSet(ctx, Store.AUTO_HIDDEN) +
+        autoHidden(ctx) +
             Categories.enabled(ctx).flatMap { it.apps } +
             Store.stringSet(ctx, Store.USER_HIDDEN_APPS)
 
     /** Why an app is hidden when it's not the user's own choice, or null. */
     fun managedBy(ctx: Context, pkg: String): String? {
-        if (pkg in Store.stringSet(ctx, Store.AUTO_HIDDEN)) return "Other browsers aren't allowed"
+        if (pkg in autoHidden(ctx)) return "Other browsers aren't allowed"
         return Categories.enabled(ctx).firstOrNull { pkg in it.apps }?.let { "Blocked by ${it.name}" }
     }
 
@@ -116,7 +122,7 @@ object Policies {
         val a = admin(ctx)
         val keep = protectedPackages(ctx)
         // Browsers stay hidden once found, since a hidden app no longer shows up in the browser query.
-        Store.addTo(ctx, Store.AUTO_HIDDEN, installedBrowsers(ctx) - keep)
+        Store.addTo(ctx, Store.AUTO_HIDDEN, installedBrowsers(ctx) - keep - BROWSERS)
         val wanted = desiredHidden(ctx) - keep
         for (pkg in wanted) {
             safe("hide $pkg") {
@@ -178,7 +184,7 @@ object Policies {
             remove(Store.HIDDEN)
             remove(Store.AUTO_HIDDEN)
         }
-        safe("chrome policy") { dpm.setApplicationRestrictions(a, CHROME, Bundle()) }
+        BROWSERS.forEach { pkg -> safe("policy $pkg") { dpm.setApplicationRestrictions(a, pkg, Bundle()) } }
         safe("release chrome") { dpm.setUninstallBlocked(a, CHROME, false) }
         safe("release self") { dpm.setUninstallBlocked(a, ctx.packageName, false) }
         Store.setActivated(ctx, false)

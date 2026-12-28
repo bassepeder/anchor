@@ -11,6 +11,7 @@ object Store {
     const val USER_HIDDEN_APPS = "user_hidden_apps"
     const val AUTO_HIDDEN = "auto_hidden"
     const val HIDDEN = "hidden"
+    const val PLACES = "places"
 
     private fun prefs(ctx: Context): SharedPreferences =
         ctx.getSharedPreferences("anchor", Context.MODE_PRIVATE)

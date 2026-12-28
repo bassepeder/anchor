@@ -1,8 +1,11 @@
 package app.anchor.filter
 
 import app.anchor.appContext
+import app.anchor.data.Places
 import app.anchor.data.Rules
 import app.anchor.data.Stats
+import app.anchor.data.Store
+import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -28,6 +31,11 @@ class DnsFilterTest {
 
     @Before
     fun setUp() = BlockList.reload(ctx)
+
+    @After
+    fun tearDown() {
+        Places.here = emptySet()
+    }
 
     private fun ask(host: String, type: Int = DnsPacket.TYPE_A) = filter.answer(DnsPacket.query(host, type))
     private fun rcode(answer: ByteArray) = answer[3].toInt() and 0x0F
@@ -77,6 +85,21 @@ class DnsFilterTest {
         ask("www.google.com")
         ask("google.com")
         assertEquals(1, forwarded.size)
+    }
+
+    @Test
+    fun `answers allowed by a place are only remembered for a few seconds`() {
+        fun ttl(answer: ByteArray) = answer.takeLast(8).take(2).fold(0) { a, b -> (a shl 8) or (b.toInt() and 0xFF) }
+        assertEquals(300, ttl(ask("www.youtube.com")!!))
+
+        Store.addTo(ctx, Store.USER_SITES, listOf("youtube.com", "example.com"))
+        val gym = Places.add(ctx, "Gym", 59.9139, 10.7522, 150)
+        Places.update(ctx, gym.with(sites = setOf("youtube.com", "example.com")))
+        Places.here = setOf(gym.id)
+        BlockList.reload(ctx)
+        assertEquals(DnsFilter.PLACE_TTL_S, ttl(ask("www.youtube.com")!!)) // rewritten for restricted mode
+        assertEquals(DnsFilter.PLACE_TTL_S, ttl(ask("example.com")!!))     // forwarded
+        assertEquals(300, ttl(ask("example.org")!!))
     }
 
     @Test

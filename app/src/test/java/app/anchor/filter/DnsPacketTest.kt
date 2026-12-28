@@ -62,6 +62,32 @@ class DnsPacketTest {
     }
 
     @Test
+    fun `capTtl lowers long lifetimes and leaves short ones and the data alone`() {
+        val q = DnsPacket.query("example.com", DnsPacket.TYPE_A)
+        val ttlAt = q.size + 6
+        fun ttl(r: ByteArray) = (u16(r, ttlAt) shl 16) or u16(r, ttlAt + 2)
+
+        val long = DnsPacket.answerA(q, listOf(ip("1.2.3.4"), ip("5.6.7.8")), ttl = 100_000)
+        val capped = DnsPacket.capTtl(long, 5)
+        assertEquals(100_000, ttl(long))
+        assertEquals(5, ttl(capped))
+        assertEquals(5, (u16(capped, ttlAt + 16) shl 16) or u16(capped, ttlAt + 18))
+        assertEquals(listOf("1.2.3.4", "5.6.7.8"), DnsPacket.aRecords(capped).map { InetAddress.getByAddress(it).hostAddress })
+        assertEquals(3, ttl(DnsPacket.capTtl(DnsPacket.answerA(q, listOf(ip("1.2.3.4")), ttl = 3), 5)))
+    }
+
+    @Test
+    fun `capTtl keeps the EDNS record and survives a cut-off packet`() {
+        val q = DnsPacket.query("example.com", DnsPacket.TYPE_A)
+        val opt = byteArrayOf(0, 0, 41, 4, 0, 0, 1, 0x80.toByte(), 0, 0, 0) // root name, type OPT, size, flags, no data
+        val answer = DnsPacket.answerA(q, listOf(ip("1.2.3.4"))) + opt
+        answer[11] = 1
+        val capped = DnsPacket.capTtl(answer, 5)
+        assertArrayEquals(opt, capped.copyOfRange(capped.size - opt.size, capped.size))
+        for (n in 0..answer.size) assertEquals(n, DnsPacket.capTtl(answer.copyOf(n), 5).size)
+    }
+
+    @Test
     fun `parse reads a UDP query to port 53`() {
         val dns = DnsPacket.query("example.com", DnsPacket.TYPE_A)
         val packet = clientPacket(dns)

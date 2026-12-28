@@ -7,6 +7,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
@@ -28,12 +29,14 @@ import app.anchor.protection.Policies
 import app.anchor.ui.apps.AppsScreen
 import app.anchor.ui.home.HomeScreen
 import app.anchor.ui.onboarding.OnboardingWizard
+import app.anchor.ui.places.PlacesScreen
 import app.anchor.ui.rules.RulesScreen
 import app.anchor.ui.sites.SitesScreen
 
 private enum class Tab(val label: String, val icon: ImageVector) {
     HOME("Home", Icons.Filled.Home),
     SITES("Sites", Icons.Filled.Lock),
+    PLACES("Places", Icons.Filled.Place),
     APPS("Apps", Icons.AutoMirrored.Filled.List),
     RULES("Rules", Icons.Filled.Settings),
 }
@@ -80,6 +83,7 @@ fun AnchorApp(onActivate: () -> Unit) {
             when (tab) {
                 Tab.HOME -> HomeScreen(version, refresh, onActivate)
                 Tab.SITES -> SitesScreen(version, refresh)
+                Tab.PLACES -> PlacesScreen(version, refresh)
                 Tab.APPS -> AppsScreen(version, refresh)
                 Tab.RULES -> RulesScreen(version, refresh, onRunSetup = {
                     Store.setOnboarded(ctx, false)

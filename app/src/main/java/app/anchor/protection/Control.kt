@@ -3,6 +3,7 @@ package app.anchor.protection
 import android.content.Context
 import app.anchor.data.Categories
 import app.anchor.data.Category
+import app.anchor.data.Places
 import app.anchor.data.Rules
 import app.anchor.data.Store
 import app.anchor.filter.BlockList
@@ -35,6 +36,37 @@ object Control {
     fun unallowSite(ctx: Context, entry: String) {
         Store.removeFrom(ctx, Store.ALLOWED, entry)
         refreshBlocking(ctx)
+    }
+
+    /** Free, since a place without sites changes nothing. Allowing a site there is what needs an unlock. */
+    fun addPlace(ctx: Context, name: String, latitude: Double, longitude: Double, radius: Int) =
+        Places.add(ctx, name, latitude, longitude, radius)
+
+    fun removePlace(ctx: Context, id: String) {
+        Places.remove(ctx, id)
+        refreshPlaces(ctx)
+    }
+
+    fun allowSiteAt(ctx: Context, placeId: String, entry: String): Boolean {
+        val place = Places.get(ctx, placeId) ?: return false
+        return loosen(ctx) {
+            Places.update(ctx, place.with(sites = place.sites + entry))
+            refreshPlaces(ctx)
+        }
+    }
+
+    fun unallowSiteAt(ctx: Context, placeId: String, entry: String) {
+        val place = Places.get(ctx, placeId) ?: return
+        Places.update(ctx, place.with(sites = place.sites - entry))
+        refreshPlaces(ctx)
+    }
+
+    fun setPlaceRadius(ctx: Context, placeId: String, radius: Int): Boolean {
+        val place = Places.get(ctx, placeId) ?: return false
+        return change(ctx, stricter = radius <= place.radius || place.sites.isEmpty()) {
+            Places.update(ctx, place.with(radius = radius))
+            refreshPlaces(ctx)
+        }
     }
 
     fun setCategory(ctx: Context, category: Category, on: Boolean): Boolean {
@@ -110,6 +142,11 @@ object Control {
         if (!canLoosen(ctx)) return false
         block()
         return true
+    }
+
+    private fun refreshPlaces(ctx: Context) {
+        refreshBlocking(ctx)
+        FilterVpnService.refreshPlaces(ctx)
     }
 
     private fun refreshBlocking(ctx: Context) {

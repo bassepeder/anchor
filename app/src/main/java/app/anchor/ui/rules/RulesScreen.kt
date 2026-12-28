@@ -2,11 +2,8 @@ package app.anchor.ui.rules
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -19,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.anchor.BuildConfig
 import app.anchor.MainActivity
@@ -27,6 +23,7 @@ import app.anchor.data.Rules
 import app.anchor.protection.Control
 import app.anchor.protection.Policies
 import app.anchor.ui.components.AnchorCard
+import app.anchor.ui.components.ChoiceRow
 import app.anchor.ui.components.Confirm
 import app.anchor.ui.components.ConfirmDialog
 import app.anchor.ui.components.EntryRow
@@ -271,7 +268,6 @@ private fun HostField(onLock: (String) -> Unit) {
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun <T> ChoiceCard(
     title: String,
@@ -281,19 +277,5 @@ private fun <T> ChoiceCard(
     enabled: (T) -> Boolean,
     onSelect: (T) -> Unit,
 ) {
-    AnchorCard(title) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            options.forEach { option ->
-                FilterChip(
-                    selected = option == selected,
-                    onClick = { if (option != selected) onSelect(option) },
-                    label = {
-                        Text(label(option), maxLines = 1, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
-                    },
-                    enabled = option == selected || enabled(option),
-                    modifier = Modifier.weight(1f),
-                )
-            }
-        }
-    }
+    AnchorCard(title) { ChoiceRow(options, selected, label, enabled, onSelect) }
 }

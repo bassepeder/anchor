@@ -5,10 +5,13 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.net.VpnService
+import android.os.IBinder
 import android.os.ParcelFileDescriptor
 import androidx.core.content.ContextCompat
 import app.anchor.data.Rules
+import app.anchor.protection.PlaceWatcher
 import app.anchor.protection.Policies
+import app.anchor.protection.Watchdog
 import app.anchor.update.SelfUpdater
 import java.io.FileInputStream
 import java.io.FileOutputStream
@@ -31,6 +34,7 @@ class FilterVpnService : VpnService() {
     private var updater: Thread? = null
     private val pool = Executors.newFixedThreadPool(8)
     private lateinit var filter: DnsFilter
+    private lateinit var places: PlaceWatcher
 
     private val packageAdded = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) = Policies.syncApps(context)
@@ -42,6 +46,8 @@ class FilterVpnService : VpnService() {
         val intentFilter = IntentFilter(Intent.ACTION_PACKAGE_ADDED).apply { addDataScheme("package") }
         ContextCompat.registerReceiver(this, packageAdded, intentFilter, ContextCompat.RECEIVER_NOT_EXPORTED)
         updater = thread(name = "anchor-lists", isDaemon = true) { updateLoop() }
+        places = PlaceWatcher(applicationContext).apply { start() }
+        Watchdog.arm(this)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -51,8 +57,17 @@ class FilterVpnService : VpnService() {
             return START_NOT_STICKY
         }
         BlockList.reload(this)
+        places.refresh()
         if (tun == null) establish()
         return START_STICKY
+    }
+
+    /** Android binds to the filter once the tunnel is up. */
+    override fun onBind(intent: Intent?): IBinder? {
+        // Started in the background, like after a reboot, Anchor only gets a position every 10 minutes, and
+        // Android doesn't lift that for a request it already has. From here on Anchor counts as foreground.
+        places.restart()
+        return super.onBind(intent)
     }
 
     private fun establish() {
@@ -149,6 +164,7 @@ class FilterVpnService : VpnService() {
     }
 
     override fun onDestroy() {
+        places.stop()
         unregisterReceiver(packageAdded)
         updater?.interrupt()
         shutdown()
@@ -186,6 +202,11 @@ class FilterVpnService : VpnService() {
         @Volatile
         var running = false
             private set
+
+        /** Has the running filter look at places, permission and position again. */
+        fun refreshPlaces(ctx: Context) {
+            if (running) start(ctx)
+        }
 
         fun stop(ctx: Context) {
             if (!running) return
