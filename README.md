@@ -132,3 +132,7 @@ Categories live in [`categories.txt`](app/src/main/assets/categories.txt). The f
 - On a network where Anchor has to use the network's own DNS, adult sites that only Cloudflare knows about aren't blocked.
 - A page or video that's already open when you leave a place can keep playing until it loads something new.
 - Freeze apps can stop app updates too.
+
+## AI policy
+
+If your code was summoned by a prompt, don't bring it to me. Seriously, go rethink your life decisions.
